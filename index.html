@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Vienna 11–14 Dec</title>
-<meta name="claude:search" content="A family trip companion app for four days in Vienna in December. It shows a day-by-day plan with booked and suggested stops, restaurants, breakfast spots, sights and Christmas markets, each opening in Google Maps with one tap, plus a filterable map of every place. Viennese red and white, with a bottom tab bar like a phone app. Also called an itinerary, travel planner or city guide.">
+<meta name="claude:search" content="A family trip companion app for four days in Vienna in December. It shows a day-by-day plan with booked and suggested stops, restaurants, breakfast spots, sights and Christmas markets, each opening in Google Maps with one tap, plus a filterable map of every place and art museums with their best-known paintings. Viennese red and white, with a bottom tab bar like a phone app. Also called an itinerary, travel planner or city guide.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#c8102e">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -246,6 +246,41 @@ nav.tabs a.on{color:var(--red2)}
 .chip.ph{background:var(--ink)!important;color:var(--bg)!important;border-color:var(--ink)!important}
 </style>
 <div class="pp" id="pp" role="dialog" aria-modal="true" aria-label="Place details"></div>
+<style>
+.rank{display:grid;gap:8px}
+.rk{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:14px;padding:10px 12px;text-decoration:none;color:var(--ink);min-height:56px}
+.rk .rn{flex:none;width:28px;height:28px;border-radius:50%;background:var(--bg);font:700 14px/28px Fraunces,serif;text-align:center}
+.rk .rt{flex:1;display:flex;flex-direction:column;line-height:1.25}.rk .rt small{color:var(--mut);font-size:13px}
+.rk .bd{margin:0}
+.mu{scroll-margin-top:70px}
+.days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
+.dc{background:var(--bg);border-radius:10px;padding:6px 4px;text-align:center;font-size:13px;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dc b{display:block;font-size:11.5px;color:var(--mut);font-weight:650}
+.dc.on{outline:2px solid var(--red2)}.dc.x{color:var(--mut);text-decoration:line-through}
+.plan{background:var(--tint);border-radius:12px;padding:10px 12px;font-size:14.5px;margin-top:10px}
+.art{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:12px -16px 0;padding:2px 16px 6px;scrollbar-width:none}
+.art::-webkit-scrollbar{display:none}
+.aw{flex:none;width:150px;scroll-snap-align:start;border:0;background:transparent;color:var(--ink);text-align:left;padding:0;cursor:pointer;display:flex;flex-direction:column;gap:3px;font:inherit}
+.aw img{width:150px;height:150px;object-fit:cover;border-radius:12px;background:var(--bg);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.aw .at{font-size:13.5px;font-weight:650;line-height:1.25;margin-top:4px}
+.aw .ab{font-size:12.5px;color:var(--mut);line-height:1.2}
+.lb{position:fixed;inset:0;z-index:50;background:#0b0a0a;color:#f4efee;display:none;flex-direction:column}
+.lb.on{display:flex}
+.lbbar{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;font-size:14px}
+.lbbar b{flex:1;text-align:center;font-weight:600}
+.lbx{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font:400 26px/1 system-ui;cursor:pointer}
+.lbs{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;min-height:0}
+.lbs::-webkit-scrollbar{display:none}
+.lbf{flex:none;width:100%;min-width:0;scroll-snap-align:center;margin:0;display:flex;flex-direction:column;min-height:0}
+.lbi{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:6px 12px}
+.lbi img{max-width:100%;max-height:100%;object-fit:contain;border-radius:4px}
+.lbf figcaption{padding:10px 18px calc(18px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto;width:100%}
+.lbf h3{color:#fff;font-size:21px}.lbf .lbby{color:#c9bfc0;margin:4px 0 6px;font-size:14px}.lbf p{margin:0;font-size:15px;line-height:1.45}
+.lbp,.lbn{position:absolute;top:42%;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font:400 28px/1 system-ui;cursor:pointer}
+.lbp{left:8px}.lbn{right:8px}
+@media (hover:none){.lbp,.lbn{display:none}}
+</style>
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Painting viewer"></div>
 <div class="toast" id="toast" role="status"></div>
 <script src="lib/maplibre-gl.js"></script>
 <script>
@@ -254,7 +289,7 @@ nav.tabs a.on{color:var(--red2)}
 const HOME = 'Lindengasse 37, 1070 Wien';
 const APT = 'Grand Quarters Mariahilf Residence, Lindengasse 37, 1070 Wien';
 const MOE = '+43 660 170 9936';
-const SECRET = {"it":250000,"salt":"PT39d/xy3c3p9dIsyf3ICA==","iv":"R6u35PhrhMP4Axc1","ct":"bEQRI13YEQt7gICdb+iL2Z+keGrKD4O5eycp/H9PVniu9FuP7YsBfTugMwKLEA/cqSCZ14WrucPDywX5kCCoW3sPmV7Aw3oreO2de+QE+KE0akweIoSjkwiWamXhx5kaQaCEGtj62kzm+Iut3a11hz3pNFs2h+0PWo7s5JZLNWq8hD38/bVC0lNBBZKgam+7slPZIrcLWu33jLB83VlcnMNCCmuLbWeK2AScWzotYSWs9MJz9zsZUA1WTgvrmenptBa+xb7+k07qVaLGK6+vomAqRTvkLYwUhuwwLfSZyw0WwIhDT81+ougBoKo6dgSxwzH5An+z4QSzM9i/FlyFUvZZuAUWXyB2dvoJ2TozJ7a3+o6CuYEWaGm3LRkqH6QY4rBY7BDvYEknoxuY7ASA00RbcCcG0yyFqctl0lS8BqbDCP+36M1NFo1JC7Qn5OHhJzwLpGgnQg1lIoXM/dIgYJ4mBZ0bp7c+zjl5qJknBt4z6RMXwz7DSN2OweFxjowkf614T8RQSK32X25TFqiVGF/SXoo0nh310Wp4zKvs/RPM6j9avEPOD+MLv0ywy3Mj9ZvhTdt+eTLFqRjy0jy2+bMTjXvNKlvqq8r860zUZLt3HmYigG3g/tAWMjpm9PyL/XDn3Zjjgf6OKX05dTgRc/rZgZwtk30fhENMBHoKtI0InOkbZtbVne3NIEf0nHhvGiuUwcgNQkurZTIeh+EL6hWSb/EfwMppvI1yiQ5Hq7F5fwF/NPyvs/CKWLZ43ZiBqtqmebgh56zfOGx+9hvrJB/78dm3eg=="};
+const SECRET = {"it":250000,"salt":"1+9UkTudmgkysAIhQLG8PA==","iv":"vzv4iUgT/bFVuqhR","ct":"1f5yMn/BwtKWlbXaUAVh4kCB0dvafmxGXxLwpCsSdt5rDqKgeC90Bg01K2YWi28lifdhcZUXwtD7hpJUQRot5IgUSen9X2pb/2ACwU6sPcD2Nl9yC3QBXpbF1CCHHXnpNFeNrLeqQXXR+oqPASRPvBWuzpeuZZIgqs9tYxbUV7WP3OziBUjFXqfs4yvCYERIFZ/7CtT+8QbJTnWcbtBfAjFMlAZFYwy+WRaW2jpimfatzfVCaFn+XmfjS/vZfGvEU9rsj/YXlwhRMUxgkWO3dDA8xzGJ0lT0Yw8PQdrL/sHfuIiep9dmHf1+A0VXTumUxLT0nHuGa8frXDX5eos7ileT5lk82zmwP9niNMIKzKQZdD9B2WJmhCgMvsPxDCGwD78K75Os+7D+qCbTisdZr/ba3snhJZ/Q1uIOaKcAgAmS56yMm6M2Qu4R3KwGZHm1UnkrOilxXVbttWJ70PXvXYi66tSlfg39R7z5QLylu/xrmo5K8YGztFv7u7dgV/8tF5xUASN5XbFUr9DmyCitYx8U/T0lkbdC8XcxrMkPlQvkhVje/HaqqMSv+/1/NRDON+ULlAq3p8WggxRR/xRI4oUlV3RFUtNVWm80IWSenNwXf1a1GpcS3B74qZQ6R48Q9GKH9Z4f3fEzzUhM1pMqGScAyea7LmQECPDoFZ2jwXwA5QAJARJr9u/paxR3wansI45WnGXbqZutinELTdwCAGI2YGwikvDRxBxE9FkvO4hRp9tRhY/TmimYg80abdW/ox0L6SXeb+Jwpu6Xxtdxgyb1AIoTDA=="};
 const G = q => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
 const D = (dest, mode, origin) => 'https://www.google.com/maps/dir/?api=1' + (origin ? '&origin=' + encodeURIComponent(origin) : '') + '&destination=' + encodeURIComponent(dest) + (mode ? '&travelmode=' + mode : '');
 
@@ -352,6 +387,68 @@ const MARKETS = [
  {n:'Weihnachtsmarkt Schloss Schönbrunn',short:'Schönbrunn',a:'Schönbrunner Schloßstraße 47, 1130 Wien',o:[['10:00','21:00'],['10:00','21:00'],['10:00','21:00']],se:'6 Nov–24 Dec (other sites say Jan 6)',p:'99 stalls, far west of the center, about 5 km from the apartment. Only if you have a spare half day. Not on the plan.',d:'3.2 km',mode:'transit'}
 ];
 
+/* ---------- museums (hours checked Dec 10 on official sites; verdicts are our judgement) ---------- */
+const MUSEUMS = [
+ {n:'Leopold Museum', id:'leopold', fit:'g', fitL:'Great under 2 h', t:'60–90 min', a:'Museumsplatz 1, 1070 Wien (MuseumsQuartier)', d:'720 m',
+  hrs:['10–18','10–18','10–18','10–18'], price:'Adults €19 · under 19 €2.50 · under 7 free · family €40 (2 adults + up to 3 kids)',
+  p:'Vienna 1900 in one compact building: the world’s largest Schiele collection plus key Klimts. Closest museum to the apartment.',
+  plan:'Go straight to the permanent “Vienna 1900” show and follow it floor by floor. The rooftop MQ Libelle terrace is free.',
+  src:'leopoldmuseum.org, checked Dec 10 (open daily 7 Dec–10 Jan)',
+  works:[
+   {f:'leo-wally', t:'Portrait of Wally', by:'Egon Schiele', y:'1912', w:'Schiele’s companion Wally Neuzil. Seized in New York in 1998, it only came back to the Leopold in 2010 after a long restitution case.'},
+   {f:'leo-physalis', t:'Self-Portrait with Physalis', by:'Egon Schiele', y:'1912', w:'Painted as the partner piece to Wally; the two hang as a pair. The red “Chinese lantern” berries pick up his intense stare.'},
+   {f:'leo-deathlife', t:'Death and Life', by:'Gustav Klimt', y:'1910/15', w:'Death in a cross-patterned robe eyes a tangle of sleepers of every age. It won first prize in Rome in 1911; Klimt later repainted the gold background dark.'},
+   {f:'leo-deadcity', t:'Dead City III', by:'Egon Schiele', y:'1911', w:'Krumau, his mother’s hometown, squeezed into a dark huddle of houses on the river, as if the town were a living thing.'},
+   {f:'leo-attersee', t:'On Lake Attersee', by:'Gustav Klimt', y:'1900', w:'Nothing but water shimmering to a high horizon: one of the first of the square landscapes Klimt painted on his summer holidays.'}]},
+ {n:'Upper Belvedere', id:'belvedere', fit:'g', fitL:'Great under 2 h', t:'60–90 min', a:'Prinz-Eugen-Straße 27, 1030 Wien', d:'2.5 km', mode:'transit',
+  hrs:['9–18','9–18','9–18','9–18'], price:'Adults €23 · under 19 free · timed entry slot, book online',
+  p:'A Baroque palace with the best Klimt room anywhere, Schiele next door, and Vienna’s view from the garden. The Belvedere Christmas market is right outside.',
+  plan:'Head up to the Vienna 1900 rooms first (The Kiss gets crowded), then the Marble Hall, then the garden view. Tram D stops at the gate.',
+  src:'belvedere.at, checked Dec 10',
+  works:[
+   {f:'bel-kiss', t:'The Kiss', by:'Gustav Klimt', y:'1907–08', w:'Vienna’s most famous painting, laid with real gold leaf. The Austrian state bought it in 1908, the year it was first shown.'},
+   {f:'bel-judith', t:'Judith I', by:'Gustav Klimt', y:'1901', w:'The Biblical heroine with the head of Holofernes. Klimt made her seductive rather than heroic, and the gold frame is part of the work.'},
+   {f:'bel-deathmaiden', t:'Death and the Maiden', by:'Egon Schiele', y:'1915', w:'Schiele and Wally clinging together in a wasteland, painted as he left her to marry another woman.'},
+   {f:'bel-riedler', t:'Portrait of Fritza Riedler', by:'Gustav Klimt', y:'1906', w:'A society portrait where the sitter melts into flat, jewel-like ornament: a step toward the golden style of The Kiss.'},
+   {f:'bel-auvers', t:'The Plain of Auvers', by:'Vincent van Gogh', y:'1890', w:'Painted in the last weeks of his life at Auvers-sur-Oise, one of his wide, double-square wheatfield canvases.'}]},
+ {n:'Albertina', id:'albertina', fit:'o', fitL:'Good under 2 h', t:'75–105 min', a:'Albertinaplatz 1, 1010 Wien', d:'1.4 km',
+  hrs:['10–21','10–18','10–18','10–18'], price:'Adults €19.90 · under 19 free',
+  p:'A Habsburg palace with the “Monet to Chagall” modern collection and the restored State Rooms. Behind the Opera, steps from Café Sacher and the Bitzinger sausage stand.',
+  plan:'Do the State Rooms (about 30 min) and Monet to Chagall (about 45 min); skip the special exhibitions to stay under 2 hours. Open until 21:00 on Friday.',
+  note:'Dürer’s famous Young Hare lives here but is only rarely shown, for conservation. Picasso, Chagall and Magritte hang here too but are still under copyright, so they are not pictured.',
+  src:'albertina.at, checked Dec 10',
+  works:[
+   {f:'alb-waterlily', t:'The Water Lily Pond', by:'Claude Monet', y:'1917–19', w:'A late canvas from his garden at Giverny, painted as his eyesight failed. The star of the collection.'},
+   {f:'alb-farm', t:'Farm in Normandy', by:'Paul Cézanne', y:'c. 1885–86', w:'Orchard trees turned into blocks of colour: Cézanne building nature like architecture.'},
+   {f:'alb-venice', t:'Venice, The Pink Cloud', by:'Paul Signac', y:'1909', w:'Thousands of tiny dabs of colour make the lagoon shimmer. Pointillism at its most cheerful.'},
+   {f:'alb-gazelle', t:'The White Horse “Gazelle”', by:'Henri de Toulouse-Lautrec', y:'1881', w:'Painted at 16 or 17, long before his Paris cabaret posters. Horses were his first subject.'},
+   {f:'alb-hvitsten', t:'Coastal Landscape at Hvitsten', by:'Edvard Munch', y:'1915', w:'Snow and sea on the Oslofjord, where Munch had a house. A calm Munch, far from The Scream.'}]},
+ {n:'Wien Museum', id:'wienmuseum', fit:'o', fitL:'Good under 2 h · free', t:'45–75 min', a:'Karlsplatz 8, 1040 Wien', d:'1.7 km',
+  hrs:['9–18','10–18','10–18',null], price:'Permanent collection free for everyone',
+  p:'The city’s own museum, free, with a Vienna 1900 floor of Klimt and Schiele. Kids like the giant model of St. Stephen’s and Poldi, the Prater whale.',
+  plan:'Take the lift to the Vienna 1900 section first, then wander down through the city’s history. Near Karlsplatz and the Naschmarkt, so it fits Saturday.',
+  src:'wienmuseum.at and wien.info, checked Dec 10 (closed Mondays)',
+  works:[
+   {f:'wm-floege', t:'Portrait of Emilie Flöge', by:'Gustav Klimt', y:'1902', w:'Klimt’s lifelong companion, a fashion designer, in a flowing blue gown. She is said to have disliked it.'},
+   {f:'wm-pallas', t:'Pallas Athene', by:'Gustav Klimt', y:'1898', w:'The goddess of wisdom in golden armour, painted the year after Klimt co-founded the Secession. An early taste of his gold.'},
+   {f:'wm-burgtheater', t:'Auditorium in the Old Burgtheater', by:'Gustav Klimt', y:'1888', w:'Commissioned to record the old theatre before it was torn down. The audience is full of recognisable Viennese portraits.'},
+   {f:'wm-neulengbach', t:'The Artist’s Room in Neulengbach', by:'Egon Schiele', y:'1911', w:'Schiele’s own room, painted as a nod to van Gogh’s Bedroom in Arles.'},
+   {f:'wm-kurzweil', t:'Woman in a Yellow Dress', by:'Max Kurzweil', y:'1899', w:'The artist’s wife on a green sofa: one of the best-loved pictures of Vienna 1900.'}]},
+ {n:'Kunsthistorisches Museum', short:'KHM', id:'khm', fit:'r', fitL:'Needs a plan', t:'2 h if focused', a:'Maria-Theresien-Platz, 1010 Wien', d:'950 m',
+  hrs:['10–18','10–18','10–18','10–18'], price:'Adults €22 online / €24 on site · under 19 free · timed entry slot, book online',
+  p:'One of the world’s great old-master museums, in a palace opposite the Natural History Museum. Huge, so under 2 hours only works with a plan.',
+  plan:'Go straight up to the Picture Gallery: the Bruegel room first, then Vermeer, Raphael and Velázquez. Skip Egypt and the Kunstkammer. Could swap in for the Natural History Museum on Sunday.',
+  note:'The museum says some favourite works are not on display at the moment, without naming them. Ask at the desk if you are coming for one painting.',
+  src:'khm.at, checked Dec 10',
+  works:[
+   {f:'khm-hunters', t:'The Hunters in the Snow', by:'Pieter Bruegel the Elder', y:'1565', w:'Hunters trudge home while villagers skate below. Part of his seasons series; the KHM has the world’s largest group of Bruegels.'},
+   {f:'khm-wedding', t:'The Peasant Wedding', by:'Pieter Bruegel the Elder', y:'c. 1567', w:'A packed village feast. Find the bride under the paper crown and the pies carried on an old door.'},
+   {f:'khm-artofpainting', t:'The Art of Painting', by:'Johannes Vermeer', y:'c. 1666–68', w:'A painter at work on a model posed as Clio, muse of history. Vermeer kept it until he died.'},
+   {f:'khm-meadow', t:'Madonna of the Meadow', by:'Raphael', y:'1505–06', w:'Mary with the infants Jesus and John the Baptist, arranged in a perfect pyramid: textbook High Renaissance.'},
+   {f:'khm-infanta', t:'Infanta Margarita in a Blue Dress', by:'Diego Velázquez', y:'1659', w:'The little princess from Las Meninas, painted at eight and sent to Vienna so her future husband, Emperor Leopold I, could watch her grow up.'}]}
+];
+const MGEO = {"khm": {"id": "ChIJ8XfPY5oHbUcRQbimbLVSYG8", "ll": [48.203802, 16.361787], "name": "Kunsthistorisches Museum Wien", "addr": "Maria-Theresien-Platz, 1010 Wien, Austria"}, "belvedere": {"id": "ChIJpZ4LAn0HbUcRMNCmNwlXeN8", "ll": [48.191531, 16.380914], "name": "Austrian Gallery Belvedere", "addr": "Prinz-Eugen-Straße 27, 1030 Wien, Austria"}, "leopold": {"id": "ChIJAzFFGJAHbUcROmKaJWvcKyE", "ll": [48.20265, 16.359142], "name": "Leopold Museum", "addr": "Museumsplatz 1, 1070 Wien, Austria"}, "albertina": {"id": "ChIJwVp-8psHbUcRuN43n5iK72Y", "ll": [48.204699, 16.368182], "name": "Albertina", "addr": "Albertinapl. 1, 1010 Wien, Austria"}, "wienmuseum": {"id": "ChIJQ-DcB3gHbUcRtahQce46Ytg", "ll": [48.199437, 16.37296], "name": "Wien Museum Karlsplatz", "addr": "Karlsplatz 8, 1040 Wien, Austria"}};
+
 /* ---------- map data ---------- */
 const LL = {
  'Sajado':[48.200491,16.35078],'Schnitzelwirt':[48.202525,16.349236],'Café Jelinek':[48.195049,16.349533],'Glacis Beisl':[48.20336,16.357219],
@@ -373,11 +470,13 @@ const GKEY = "AIzaSyAyVS4OPtsqBzh2aOPFRA4ob5L03NYiUwk";
 const PID = {"Sajado":"ChIJVxAdRMIHbUcRJSC8JcIiDpI","Schnitzelwirt":"ChIJ2-iEcY0HbUcRey8RJa8Iq9I","Café Jelinek":"ChIJz860h4kHbUcRvp4byquVfPY","Glacis Beisl":"ChIJ2Y34y5EHbUcRgF-6e5kuLmc","Café Sperl":"ChIJ2XE5E4UHbUcRnNXnuwsVah8","NENI am Naschmarkt":"ChIJTaKjjIQHbUcRr1Cvk38JjHI","Disco Volante":"ChIJb-1LLieobUcRYK_CUnBmA6E","Bauernbräu":"ChIJ767P4CGobUcRGWRIdQ3VmeE","Bitzinger Würstelstand":"ChIJQRR7i5sHbUcRA1cK2H2VnwE","Café Sacher":"ChIJI85wbpwHbUcR2nlviUzwg9s","Demel":"ChIJiY3_UpgHbUcRWCIbHu4EWXY","Plachuttas Gasthaus zur Oper":"ChIJPemlRZwHbUcRJcFVTApJqvo","Ristorante Danieli":"ChIJCeAJl54HbUcRn19yv-Sk7hg","Meissl & Schadn":"ChIJvygGgJ0HbUcRUOU9epLpWyc","Ribs of Vienna":"ChIJHR94a54HbUcR9_nuuHrp3Dw","Figlmüller Bäckerstraße":"ChIJbU-Egp8HbUcRDZ_dZN6qW34","Soya":"ChIJd3WbnN0HbUcR7BKu4GoSz18","Salm Bräu":"ChIJhe6wTnoHbUcRSpAP5TYBg80","Gerngross and Mariahilfer Straße shops":"ChIJVVVViI4HbUcRdOtE65CxqB8","Natural History Museum (NHM)":"ChIJnQAHwZAHbUcRycXUTr8uocQ","Naschmarkt":"ChIJUwyiX4QHbUcRvmyFdrjAugU","Hofburg and Heldenplatz":"ChIJf5_KqpAHbUcROuTS5DKluMk","Graben and Kohlmarkt":"ChIJs1Pb7ZgHbUcRfv7j60cs6mM","Stephansdom (St. Stephen's Cathedral)":"ChIJz-w_Ip8HbUcRWTHc-vNXlxc","Technisches Museum Wien (optional)":"ChIJlfzKNwSobUcR144ObzzlhfM","Spittelberg Christmas Market":"ChIJnYQu7JEHbUcR_ITmoceVQEM","Weihnachtsdorf Maria-Theresien-Platz":"ChIJA8UKEwAHbUcR-fdPaM6xoiw","Wiener Christkindlmarkt (Rathausplatz) + Eistraum ice rink":"ChIJRYC7MAAHbUcR6uvDaFbz9rA","Kunstadventmarkt Karlskirche (Karlsplatz)":"ChIJZTDR24IHbUcRUKHpzn2x_QQ","Weihnachtsdorf Universität Wien Campus":"ChIJN2xlHAAHbUcRgErGJykwf0A","Altwiener Christkindlmarkt (Freyung)":"ChIJTVOXZgAHbUcRPZ0M8UmHTMY","Weihnachtsmarkt Am Hof":"ChIJ37dXbkkJbUcRQhj0uHJBnWE","Weihnachtszauber Schwarzenbergplatz":"ChIJz7vAUAAHbUcRo41yI0jg1ys","Weihnachtsmarkt Stephansplatz":"ChIJAamFRwAHbUcRnHfoKAK8MnI","K&K Weihnachtsmarkt Schloss Belvedere":"ChIJpZ4LAn0HbUcRB3aToFL8ZUo","Weihnachtsmarkt Schloss Schönbrunn":"ChIJO8ETA4SpbUcRMw8FpPMz0pg","ULRICH":"ChIJ219HP5IHbUcRbUPt1aeiwnw","ERICH":"ChIJebcVTJIHbUcRdiog2-iHs5c","Cafe Ritter":"ChIJCb4G_4sHbUcRAwjrbC7j5VI","Cafe Zehnsiebzig":"ChIJKY4-w1AHbUcRSVnQr4r61RQ","Bome Cafe":"ChIJAQs3DjEHbUcROvHxicjyMUg","Cafe Westend":"ChIJc9Eny08HbUcR_PEbCzTGCsY","Joseph Brot":"ChIJI9mA6D0HbUcR9D20YYiJBM4","PAM":"ChIJe8FxaaUHbUcRIeABM4uharc"};
 const HOME_LL = [48.199961, 16.350281], MITTE_LL = [48.207481, 16.386861];
 const SHOP = ['Gerngross and Mariahilfer Straße shops', 'Naschmarkt', 'Graben and Kohlmarkt'];
+MUSEUMS.forEach(m => { m.h = 'Fri ' + (m.hrs[0] || 'closed') + ' · Sat ' + (m.hrs[1] || 'closed') + ' · Sun ' + (m.hrs[2] || 'closed') + ' · Mon ' + (m.hrs[3] || 'closed'); LL[m.n] = MGEO[m.id].ll; PID[m.n] = MGEO[m.id].id; });
 const CATS = [
  {id:'all', l:'All', c:'#1c1718'},
  {id:'booked', l:'Booked', c:'#f2c14e'},
  {id:'food', l:'Food', c:'#c8102e', ic:'<path d="M5 3v6a2.5 2.5 0 0 0 5 0V3M7.5 3v18M17 21V3c-2 1-3.5 3.5-3.5 7.5H17"/>'},
  {id:'bf', l:'Breakfast', c:'#d9822b', ic:'<path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 3v3M12 3v3"/>'},
+ {id:'museums', l:'Museums', c:'#0e7490', ic:'<rect x="3" y="4" width="18" height="16" rx="1.5"/><rect x="7" y="8" width="10" height="8"/><path d="M7 16l3-3 2 2 2-3 3 4"/>'},
  {id:'sights', l:'Sights', c:'#2f6db5', ic:'<path d="M3 21h18M5 21V10M19 21V10M9 21v-7M15 21v-7M3 10l9-6 9 6z"/>'},
  {id:'markets', l:'Markets', c:'#1f8a4c', ic:'<path d="M12 2 6 10h3l-4 6h4l-3 5h12l-3-5h4l-4-6h3z"/>'},
  {id:'shop', l:'Shopping', c:'#8e44ad', ic:'<path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/>'}
@@ -387,7 +486,7 @@ function mapPoints() {
   const P = [];
   const add = (x, cat, list) => { const ll = LL[x.n]; if (!ll) return; P.push({x, cat, ll, id:'p' + P.length, tags:[cat, ...(x.bk ? ['booked'] : []), ...(SHOP.includes(x.n) ? ['shop'] : [])]}); };
   FOOD.forEach(x => add(x, 'food')); BFAST.forEach(x => add(x, 'bf'));
-  SIGHTS.forEach(x => add(x, SHOP.includes(x.n) && x.n !== 'Naschmarkt' ? 'shop' : 'sights')); MARKETS.forEach(x => add(x, 'markets'));
+  SIGHTS.forEach(x => add(x, SHOP.includes(x.n) && x.n !== 'Naschmarkt' ? 'shop' : 'sights')); MARKETS.forEach(x => add(x, 'markets')); MUSEUMS.forEach(x => add(x, 'museums'));
   return P;
 }
 const PTS = mapPoints();
@@ -569,7 +668,8 @@ function openState(m, di, now) {
 }
 function renderSee(now) {
   const cur = store.get('see', 'mk');
-  seg($('#seeSeg'), [{id:'mk', l:'Christmas markets', s:'11 markets'}, {id:'sg', l:'Sights', s:'7 places'}], cur, 'see', () => renderSee(vNow()));
+  seg($('#seeSeg'), [{id:'mu', l:'Museums', s:'5 + paintings'}, {id:'mk', l:'Markets', s:'11 markets'}, {id:'sg', l:'Sights', s:'7 places'}], cur, 'see', () => renderSee(vNow()));
+  if (cur === 'mu') { renderMuseums(now); return; }
   if (cur === 'sg') {
     $('#seeBody').innerHTML = `<ul class="pl">${SIGHTS.map((x, i) => placeCard(x, i)).join('')}</ul><a class="btn g route" href="${esc(G('tourist attractions near ' + HOME))}" target="_blank" rel="noopener">${I.pin}Search attractions nearby</a>`;
     return;
@@ -706,7 +806,7 @@ function renderMap() {
 document.addEventListener('click', e => { const a = e.target.closest('[data-pin]'); if (a) pendingPin = a.dataset.pin; });
 
 /* ---------- Google place card (photos, rating, reviews) ---------- */
-const ALLP = () => [...FOOD, ...BFAST, ...SIGHTS, ...MARKETS];
+const ALLP = () => [...FOOD, ...BFAST, ...SIGHTS, ...MARKETS, ...MUSEUMS];
 const gpChip = n => PID[n] && GKEY ? `<div class="mini"><button type="button" class="chip ph" data-gp="${esc(n)}">${I.cam}Photos &amp; reviews</button></div>` : '';
 let gLoad = null;
 function loadGoogle() {
@@ -738,6 +838,51 @@ function closePlace() { $('#pp').classList.remove('on'); document.body.style.ove
 document.addEventListener('click', e => { const b = e.target.closest('[data-gp]'); if (b) { e.preventDefault(); openPlace(b.dataset.gp); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#pp').classList.contains('on')) closePlace(); });
 
+/* ---------- museums view + painting viewer ---------- */
+const FIT = {g:['#1f8a4c', 'Great'], o:['#c77700', 'Good'], r:['#b42318', 'Hard']};
+const fitBadge = m => `<span class="bd" style="background:${FIT[m.fit][0]};color:#fff">${esc(m.fitL)}</span>`;
+function renderMuseums(now) {
+  const di = DAYS.findIndex(d => d.date === now.date);
+  const dayCells = m => ['Fri', 'Sat', 'Sun', 'Mon'].map((d, i) => `<span class="dc${i === di ? ' on' : ''}${m.hrs[i] ? '' : ' x'}"><b>${d}</b>${m.hrs[i] ? esc(m.hrs[i]) : 'closed'}</span>`).join('');
+  $('#seeBody').innerHTML = `<p class="lede" style="margin-top:12px">Five art museums, ranked by how well they fit a visit of under 2 hours with the family. Tap a painting to see it full screen. All works shown are public domain.</p>
+   <h2>Under 2 hours?</h2>
+   <div class="rank">${MUSEUMS.map((m, i) => `<a href="#mu-${m.id}" class="rk" data-jump="mu-${m.id}"><span class="rn">${i + 1}</span><span class="rt"><b>${esc(m.short || m.n)}</b><small>${esc(m.t)} · ${esc(m.d)} from the apartment${m.hrs.some(h => !h) ? ' · closed Mon' : ''}</small></span>${fitBadge(m)}</a>`).join('')}</div>
+   <p class="small" style="margin-top:8px">Fit, time and plans are our suggestions for a family visit. Hours and prices from the museums’ own sites, checked Dec 10.</p>
+   <ul class="pl" style="margin-top:18px">${MUSEUMS.map(m => `<li id="mu-${m.id}" class="mu">
+     <div class="hd"><div style="flex:1"><h3>${esc(m.n)} ${fitBadge(m)}</h3><div class="addr">${esc(m.a)} · ${esc(m.d)} from the apartment</div></div></div>
+     <p class="note">${esc(m.p)}</p>
+     <div class="days">${dayCells(m)}</div>
+     <div class="hrs"><b>Tickets</b> · ${esc(m.price)}</div>
+     <div class="plan"><b>${esc(m.t)}.</b> ${esc(m.plan)}</div>
+     <div class="art" role="list">${m.works.map((w, j) => `<button type="button" class="aw" role="listitem" data-art="${m.id}:${j}" aria-label="${esc(w.t)} by ${esc(w.by)}"><img src="art/${w.f}.jpg" alt="" loading="lazy" decoding="async"><span class="at">${esc(w.t)}</span><span class="ab">${esc(w.by)}, ${esc(w.y)}</span></button>`).join('')}</div>
+     ${m.note ? `<p class="small" style="margin:10px 0 0">${esc(m.note)}</p>` : ''}
+     ${gpChip(m.n)}${chips(`${m.n}, ${m.a}`, {mode:m.mode}).replace('</div>', `<a class="chip" href="#map" data-pin="${esc(m.n)}">${I.mapI}On our map</a></div>`)}
+     <div class="src">Source: ${esc(m.src)}. Painting images: Wikimedia Commons (public domain).</div></li>`).join('')}</ul>`;
+}
+document.addEventListener('click', e => { const j = e.target.closest('[data-jump]'); if (j) { e.preventDefault(); const t = document.getElementById(j.dataset.jump); if (t) t.scrollIntoView({behavior:'smooth', block:'start'}); } });
+
+function openArt(mid, j) {
+  const m = MUSEUMS.find(x => x.id === mid); if (!m) return;
+  const lb = $('#lb');
+  lb.innerHTML = `<div class="lbbar"><span id="lbN">${j + 1} / ${m.works.length}</span><b>${esc(m.short || m.n)}</b><button type="button" class="lbx" id="lbX" aria-label="Close">×</button></div>
+   <div class="lbs" id="lbS">${m.works.map(w => `<figure class="lbf"><div class="lbi"><img src="art/${w.f}.jpg" alt="${esc(w.t)}"></div><figcaption><h3>${esc(w.t)}</h3><p class="lbby">${esc(w.by)} · ${esc(w.y)}</p><p>${esc(w.w)}</p></figcaption></figure>`).join('')}</div>
+   <button type="button" class="lbp" id="lbP" aria-label="Previous">‹</button><button type="button" class="lbn" id="lbNx" aria-label="Next">›</button>`;
+  lb.classList.add('on'); document.body.style.overflow = 'hidden';
+  const S = $('#lbS'), go = k => S.scrollTo({left:Math.max(0, Math.min(m.works.length - 1, k)) * S.clientWidth, behavior:'smooth'});
+  requestAnimationFrame(() => { S.scrollLeft = j * S.clientWidth; });
+  S.addEventListener('scroll', () => { const k = Math.round(S.scrollLeft / S.clientWidth); $('#lbN').textContent = (k + 1) + ' / ' + m.works.length; }, {passive:true});
+  $('#lbP').onclick = () => go(Math.round(S.scrollLeft / S.clientWidth) - 1);
+  $('#lbNx').onclick = () => go(Math.round(S.scrollLeft / S.clientWidth) + 1);
+  $('#lbX').onclick = closeArt;
+  lb.onkeydown = null;
+}
+function closeArt() { $('#lb').classList.remove('on'); if (!$('#pp').classList.contains('on')) document.body.style.overflow = ''; $('#lb').innerHTML = ''; }
+document.addEventListener('click', e => { const b = e.target.closest('[data-art]'); if (b) { const [mid, j] = b.dataset.art.split(':'); openArt(mid, +j); } });
+document.addEventListener('keydown', e => {
+  if (!$('#lb').classList.contains('on')) return;
+  if (e.key === 'Escape') closeArt(); else if (e.key === 'ArrowRight') $('#lbNx').click(); else if (e.key === 'ArrowLeft') $('#lbP').click();
+});
+
 /* ---------- shell ---------- */
 const state = {};
 const VIEWS = ['today', 'plan', 'map', 'eat', 'see', 'info'];
@@ -750,7 +895,7 @@ function render() {
   renderToday(now); renderPlan(now); renderEat(); renderSee(now); renderInfo();
   if (v === 'map') renderMap();
 }
-window.addEventListener('hashchange', () => { if ($('#pp').classList.contains('on')) closePlace(); render(); if (route() !== 'map') scrollTo(0, 0); });
+window.addEventListener('hashchange', () => { if ($('#pp').classList.contains('on')) closePlace(); if ($('#lb').classList.contains('on')) closeArt(); render(); if (route() !== 'map') scrollTo(0, 0); });
 setInterval(() => { if (route() !== 'map' && (!document.activeElement || document.activeElement.tagName !== 'INPUT')) render(); }, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
 

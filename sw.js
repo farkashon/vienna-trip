@@ -1,5 +1,5 @@
 // Offline cache for the Vienna trip app. Bump VERSION on every deploy.
-const VERSION = 'vienna-v5';
+const VERSION = 'vienna-v6';
 const TILES = 'vienna-tiles'; // map tiles survive app updates
 const ASSETS = [
   './',
@@ -11,7 +11,32 @@ const ASSETS = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/maskable-512.png',
-  './icons/apple-touch-icon.png'
+  './icons/apple-touch-icon.png',
+  './art/alb-farm.jpg',
+  './art/alb-gazelle.jpg',
+  './art/alb-hvitsten.jpg',
+  './art/alb-venice.jpg',
+  './art/alb-waterlily.jpg',
+  './art/bel-auvers.jpg',
+  './art/bel-deathmaiden.jpg',
+  './art/bel-judith.jpg',
+  './art/bel-kiss.jpg',
+  './art/bel-riedler.jpg',
+  './art/khm-artofpainting.jpg',
+  './art/khm-hunters.jpg',
+  './art/khm-infanta.jpg',
+  './art/khm-meadow.jpg',
+  './art/khm-wedding.jpg',
+  './art/leo-attersee.jpg',
+  './art/leo-deadcity.jpg',
+  './art/leo-deathlife.jpg',
+  './art/leo-physalis.jpg',
+  './art/leo-wally.jpg',
+  './art/wm-burgtheater.jpg',
+  './art/wm-floege.jpg',
+  './art/wm-kurzweil.jpg',
+  './art/wm-neulengbach.jpg',
+  './art/wm-pallas.jpg'
 ];
 
 self.addEventListener('install', e => {
