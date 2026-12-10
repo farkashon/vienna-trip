@@ -1,0 +1,15 @@
+{
+  "name": "Vienna 11–14 Dec",
+  "short_name": "Vienna",
+  "description": "Family trip guide: plan, bookings, food, sights and Christmas markets. Works offline.",
+  "start_url": "./#today",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#c8102e",
+  "theme_color": "#c8102e",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

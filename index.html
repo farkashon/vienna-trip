@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vienna 11–14 Dec</title>
+<meta name="claude:search" content="A family trip companion app for four days in Vienna in December. It shows a day-by-day plan with booked and suggested stops, restaurants, breakfast spots, sights and Christmas markets, each opening in Google Maps with one tap, plus a filterable map of every place. Viennese red and white, with a bottom tab bar like a phone app. Also called an itinerary, travel planner or city guide.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#c8102e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Vienna">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="lib/maplibre-gl.css">
+<style>
+/* VOICE: a calm pocket companion for a family of six; quick to scan in the cold, one thumb.
+   IDEA: a Wiener Linien ticket crossed with a coffeehouse menu card.
+   PICTURE: the red "Next up" ticket on Today; elsewhere, the timeline itself.
+   COLOUR and TYPE: Vienna red #c8102e on white, ink, one gold accent for "now"; Fraunces for numbers and titles, system sans for text.
+   LAYOUT: single column up to 640px, bottom tab bar, segmented controls, big hanging times. */
+@font-face{font-family:Fraunces;src:url(fonts/fraunces.woff2) format('woff2');font-weight:100 900;font-display:swap}
+:root{color-scheme:light dark;--red:#c8102e;--red2:light-dark(#a50d26,#ff5a70);--bg:light-dark(#fff,#121011);--ink:light-dark(#1c1718,#f4efee);--mut:light-dark(#6b6264,#a99fa1);--card:light-dark(#f6f2f1,#1e1a1b);--line:light-dark(#e9e2e1,#302a2b);--gold:#f2c14e;--tint:light-dark(#fdecee,#2a1519)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,.num{font-family:Fraunces,Georgia,serif;font-optical-sizing:auto}
+h1{font-size:clamp(32px,9vw,44px);line-height:1.05;margin:0;font-weight:650;text-wrap:balance;letter-spacing:-.01em}
+h2{font-size:22px;line-height:1.15;margin:28px 0 10px;font-weight:600}
+h3{font-size:19px;line-height:1.2;margin:0;font-weight:600}
+a{color:inherit}
+.small{font-size:13px;color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.app{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) max(18px,env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.top .st{font-size:14px;color:var(--mut);flex:1}
+.ib{border:0;background:var(--card);color:var(--ink);height:40px;padding:0 14px;border-radius:999px;font:600 14px system-ui;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.ib svg{width:17px;height:17px}
+.view{display:none}.view.on{display:block;animation:in .25s ease}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+.lede{color:var(--mut);margin:6px 0 18px}
+</style>
+<div class="app">
+  <div class="top"><span class="st" id="status">Vienna · 11–14 Dec</span><button class="ib" id="shareBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v13M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Share</button></div>
+
+<style>
+.inst{display:none;background:var(--tint);border-radius:16px;padding:14px 16px;margin-bottom:16px;font-size:15px}
+.inst.on{display:block}.inst b{display:block;margin-bottom:2px}
+.inst .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.btn{border:0;border-radius:999px;min-height:44px;padding:0 18px;font:600 15px system-ui;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;text-decoration:none}
+.btn.p{background:var(--red);color:#fff}.btn.g{background:var(--card);color:var(--ink)}
+.btn svg{width:18px;height:18px;flex:none}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+</style>
+  <div class="inst" id="inst"></div>
+
+  <!-- TODAY -->
+<style>
+.ticket{background:var(--red);color:#fff;border-radius:22px;padding:20px 20px 18px;position:relative;overflow:hidden;margin:14px 0 18px}
+.ticket::after{content:"";position:absolute;right:-40px;top:-40px;width:170px;height:170px;border-radius:50%;border:26px solid rgba(255,255,255,.08)}
+.ticket .k{font-size:13px;font-weight:600;opacity:.85;display:flex;align-items:center;gap:8px}
+.ticket .k i{width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 4px rgba(242,193,78,.3)}
+.ticket .t{font-family:Fraunces,serif;font-size:clamp(44px,14vw,64px);line-height:1;font-weight:600;margin:10px 0 4px;font-variant-numeric:tabular-nums}
+.ticket h3{font-size:22px;color:#fff}
+.ticket p{margin:6px 0 0;opacity:.92;font-size:15px}
+.ticket .acts{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap}
+.ticket .btn.g{background:rgba(255,255,255,.16);color:#fff}.ticket .btn.w{background:#fff;color:var(--red)}
+.card{background:var(--card);border-radius:18px;padding:16px;margin-bottom:12px}
+.card p{margin:6px 0}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px;margin:8px 0}
+.kv dt{color:var(--mut)}.kv dd{margin:0}
+ol.steps{margin:10px 0 0;padding:0;list-style:none;counter-reset:s}
+ol.steps li{counter-increment:s;position:relative;padding:0 0 10px 34px}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%;background:var(--red);color:#fff;font:600 13px/24px system-ui;text-align:center}
+.code{font-family:Fraunces,serif;font-weight:700;font-size:20px;background:var(--bg);padding:1px 8px;border-radius:8px;white-space:nowrap;letter-spacing:.04em}
+.lock{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.lock input{flex:1 1 160px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:16px system-ui;padding:0 12px}
+.err{color:var(--red2);font-size:14px;min-height:20px;margin-top:6px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+</style>
+  <section class="view" id="v-today">
+    <h1 id="tTitle">Vienna</h1>
+    <div id="tHero"></div>
+    <div id="tHome"></div>
+    <div id="tExtra"></div>
+    <h2 id="tDayH">Today's plan</h2>
+    <div id="tDay"></div>
+  </section>
+
+  <!-- PLAN -->
+<style>
+.seg{display:flex;background:var(--card);border-radius:14px;padding:4px;gap:4px;margin:16px 0 6px;position:sticky;top:calc(env(safe-area-inset-top) + 6px);z-index:5;box-shadow:0 6px 16px -10px rgba(0,0,0,.25)}
+.seg button{flex:1;border:0;background:transparent;color:var(--ink);min-height:44px;border-radius:10px;font:600 15px system-ui;cursor:pointer;line-height:1.1}
+.seg button small{display:block;font-weight:500;font-size:12px;color:var(--mut)}
+.seg button.on{background:var(--bg);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.seg button.on small{color:var(--red2)}
+.dayh{margin:16px 0 4px}.dayh p{margin:4px 0 0;color:var(--mut)}
+.tl{list-style:none;margin:10px 0 0;padding:0}
+.tl li{display:grid;grid-template-columns:62px minmax(0,1fr);gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.tl .tm{font-family:Fraunces,serif;font-size:22px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tl h3{font-size:17px;font-family:system-ui,sans-serif;font-weight:650;line-height:1.3}
+.tl p{margin:4px 0 0;font-size:15px;color:var(--mut)}
+.tl li.past{opacity:.45}
+.tl li.now .tm{color:var(--red2)}
+.tl li.now{position:relative}.tl li.now::before{content:"";position:absolute;left:-12px;top:20px;width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 4px rgba(242,193,78,.3)}
+.bd{display:inline-block;font:700 11px/1 system-ui;padding:4px 7px;border-radius:6px;vertical-align:2px;margin-left:6px;white-space:nowrap}
+.bd.b{background:var(--red);color:#fff}.bd.s{border:1px solid var(--line);color:var(--mut)}.bd.o{background:#1f8a4c;color:#fff}.bd.c{border:1px solid var(--line);color:var(--mut)}
+.mini{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.chip{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:0 12px;border-radius:999px;background:var(--card);color:var(--ink);text-decoration:none;font:600 14px system-ui;border:0;cursor:pointer;position:relative}
+.chip::after{content:"";position:absolute;inset:-4px 0}
+.tl .chip,.card .chip,.pl .chip{background:var(--bg);border:1px solid var(--line)}
+.card .btn.g{background:var(--bg)}
+.then{margin:-6px 0 18px;font-size:14px;color:var(--mut)}.then b{color:var(--ink)}
+.chip svg{width:15px;height:15px;flex:none}
+.chip.r{background:var(--red);color:#fff;border-color:var(--red)}
+.route{margin-top:14px;width:100%}
+</style>
+  <section class="view" id="v-plan">
+    <h1>Day by day</h1>
+    <p class="lede">Booked times are confirmed. Everything else is a suggestion with comfortable gaps for the family.</p>
+    <div class="seg" id="daySeg" role="tablist"></div>
+    <div id="dayBody"></div>
+  </section>
+
+  <!-- EAT / SEE share list cards -->
+<style>
+.pl{list-style:none;margin:12px 0 0;padding:0}
+.pl>li{background:var(--card);border-radius:18px;padding:16px;margin-bottom:10px}
+.pl .hd{display:flex;gap:12px;align-items:flex-start}
+.pl .n{flex:none;width:30px;height:30px;border-radius:50%;background:var(--bg);font:700 14px/30px Fraunces,serif;text-align:center}
+.pl .bk .n{background:var(--red);color:#fff}
+.pl .addr{font-size:14px;color:var(--mut);margin-top:2px}
+.pl .meta{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:14px;margin-top:10px}
+.pl .meta span{white-space:nowrap;color:var(--mut)}
+.pl .hrs{font-size:14px;margin-top:8px}
+.pl .note{margin:8px 0 0;font-size:15px}
+.pl .src{font-size:12.5px;color:var(--mut);margin-top:8px}
+.bnote{background:var(--tint);border-radius:12px;padding:8px 10px;font-size:14px;margin-top:10px}
+.sub{font-size:15px;color:var(--mut);margin:-4px 0 8px}
+.filt{display:flex;gap:8px;margin:10px 0 0;flex-wrap:wrap}
+.filt .chip.on{background:var(--ink);color:var(--bg)}
+</style>
+  <section class="view" id="v-eat">
+    <h1>Eat</h1>
+    <div class="seg" id="eatSeg"></div>
+    <div id="eatBody"></div>
+  </section>
+
+  <section class="view" id="v-see">
+    <h1>See</h1>
+    <div class="seg" id="seeSeg"></div>
+    <div id="seeBody"></div>
+  </section>
+
+<style>
+.tbl{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+.tbl th,.tbl td{padding:9px 4px;border-bottom:1px solid var(--line);text-align:left}
+.tbl th{font-size:12.5px;color:var(--mut);font-weight:600}
+.tbl td.h{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}.tbl th.h{text-align:right}
+.tbl .td{background:var(--tint);font-weight:650}
+.tbl a{text-decoration:none}.scroll{overflow-x:auto}
+</style>
+<style>
+body.mapmode .top,body.mapmode .inst{display:none!important}
+#v-map.on{position:fixed;inset:0 0 calc(63px + env(safe-area-inset-bottom)) 0;z-index:10;animation:none;background:var(--card)}
+#map{position:absolute;inset:0;background:var(--card)}
+.mk{cursor:pointer}.mk.top{z-index:6!important}
+.mf{position:absolute;z-index:500;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px;display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;background:linear-gradient(var(--bg) 55%,transparent)}
+.mf::-webkit-scrollbar{display:none}
+.mf button{flex:none;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:40px;padding:0 14px;border-radius:999px;font:600 14px system-ui;display:inline-flex;align-items:center;gap:7px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12);scroll-snap-align:start}
+.mf button i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.mf button small{color:var(--mut);font-weight:500}
+.mf button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.mf button.on small{color:inherit;opacity:.7}
+.fab{position:absolute;z-index:500;right:12px;display:flex;flex-direction:column;gap:8px;bottom:16px;transition:bottom .2s}
+.fab button{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--ink);display:grid;place-items:center;box-shadow:0 2px 10px rgba(0,0,0,.18);cursor:pointer}
+.fab svg{width:21px;height:21px}
+.pin{width:32px;height:32px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);background:var(--c);border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);display:grid;place-items:center}
+.pin svg{transform:rotate(45deg);width:16px;height:16px;color:#fff}
+.pin.bk{border-color:var(--gold);border-width:3px}
+.pin.home{background:#1c1718;width:36px;height:36px}.pin.home b{transform:rotate(45deg);color:#fff;font:700 15px Fraunces,serif}
+.pin.sel{transform:rotate(-45deg) scale(1.25)}
+.me{width:18px;height:18px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 6px rgba(26,115,232,.25)}
+.sheet{position:absolute;z-index:600;left:10px;right:10px;bottom:10px;background:var(--bg);border-radius:20px;padding:16px 16px 14px;box-shadow:0 10px 30px rgba(0,0,0,.3);transform:translateY(130%);transition:transform .22s ease;max-height:55%;overflow:auto}
+.sheet.on{transform:none}
+.sheet .x{position:absolute;right:8px;top:8px;width:40px;height:40px;border:0;background:var(--card);color:var(--ink);border-radius:50%;font:600 18px system-ui;cursor:pointer}
+.sheet .cat{font-size:13px;font-weight:650;color:var(--c);display:flex;align-items:center;gap:6px}
+.sheet .cat i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.sheet h3{margin:4px 44px 2px 0}
+.sheet p{margin:6px 0 0;font-size:15px}
+.sheet .chip{background:var(--card)}
+.mnote{position:absolute;z-index:500;left:12px;bottom:16px;right:70px;font-size:12.5px;background:var(--bg);border-radius:10px;padding:6px 10px;display:none;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.mnote.on{display:block}
+.maplibregl-ctrl-attrib{font-size:10px}.maplibregl-ctrl-bottom-right{bottom:0}
+</style>
+  <section class="view" id="v-map" aria-label="Map of all places">
+    <div id="map"></div>
+    <div class="mf" id="mapF" role="toolbar" aria-label="Filter places"></div>
+    <div class="fab" id="fab">
+      <button type="button" id="mFit" aria-label="Show all"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button type="button" id="mHome" aria-label="Center on apartment"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7M5 10v10h14V10"/></svg></button>
+      <button type="button" id="mMe" aria-label="Show my location"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+    </div>
+    <div class="mnote" id="mNote"></div>
+    <div class="sheet" id="sheet" role="dialog" aria-live="polite"></div>
+  </section>
+
+  <!-- INFO -->
+  <section class="view" id="v-info">
+    <h1>Bookings &amp; travel</h1>
+    <div id="infoBody"></div>
+  </section>
+</div>
+
+<style>
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:saturate(1.6) blur(18px);-webkit-backdrop-filter:saturate(1.6) blur(18px);border-top:1px solid var(--line);padding:6px max(8px,env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom))}
+nav.tabs .in{max-width:640px;margin:0 auto;display:flex}
+nav.tabs a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:50px;justify-content:center;text-decoration:none;color:var(--mut);font:600 11px system-ui}
+nav.tabs svg{width:24px;height:24px}
+nav.tabs a.on{color:var(--red2)}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font:600 14px system-ui;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30}
+.toast.on{opacity:1}
+</style>
+<nav class="tabs" aria-label="Sections"><div class="in">
+  <a href="#today" data-v="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Today</a>
+  <a href="#plan" data-v="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>Plan</a>
+  <a href="#map" data-v="map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Map</a>
+  <a href="#eat" data-v="eat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3v7a3 3 0 0 0 6 0V3M7 3v18M17 21V3c-2.5 1-4 4-4 8h4"/></svg>Eat</a>
+  <a href="#see" data-v="see"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 9 9H5l2 3-2 9h14l-2-9 2-3h-4z"/><path d="M10 21v-4a2 2 0 0 1 4 0v4"/></svg>See</a>
+  <a href="#info" data-v="info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 5v12" stroke-dasharray="2 2.5"/></svg>Bookings</a>
+</div></nav>
+<div class="toast" id="toast" role="status"></div>
+<script src="lib/maplibre-gl.js"></script>
+<script>
+{
+/* ---------- data ---------- */
+const HOME = 'Lindengasse 37, 1070 Wien';
+const APT = 'Grand Quarters Mariahilf Residence, Lindengasse 37, 1070 Wien';
+const MOE = '+43 660 170 9936';
+const SECRET = {"it":250000,"salt":"rAfbc2/pRq409CeHMs9H5Q==","iv":"ZyCoG0MBQBsVTlZE","ct":"KP6W8plAbW+uVShPnKue5xkrjUdpekJhVw4TwN4haqlN2bLIy3LP/UnpyxaJUyUfcwKKLqsh1eVLtAdccuiJrft0/Aq/Qxds+ECLAZ9BsPzFDwaZDohfGnVS8z+w64vO2Fha+0JqUaZdxK0zgfzlnGxA+1rqt3rjCNgORyOWR2hM6k9PjpaodWneSMAsHBkbGdkXvmzyTxZdYb7ZvCeARo/G4NaW0gMk15npbNy7ecCBxnK0p97FbJhuwmKOjFNTGta4xn8KKPUTsq1bj/R/011kdNYNZH8fJ6Uem0YH5lvlbNtQFmi7gHsIeuvNzvZpYJkQCIwaIWVXTPcbP1Uhk5PX7tji2ZPrWiRbFTWjmEHyquXif4ZkmhhGvSmJNzWz775vlWTlUt0clFvwij+NGnmRXPHqVYJh9i0yZf27QbZzu5k3jMj5MWH3QFtk6H/csc/mfTS8/ZVTdBKjqenh+Xi6I9x7hvktkEqG5R3ybaMPT757UyTrZKpLvI9Qcebd8kIJlRdrf8J8Alywsc7J9tDcE/CbdHyJcmFovleusOWmFt/P+jwfuNaNzs/4TMROzTgMCJlLQKiKZuBD/95FLBFpDicaGi9HUwkPm9qT3rnUd+0PbU+gpSBRQ96wUqqeK79m1Vv2ZkdcaAiF54q2+HSdSCU19flZ+ZQfJYylFqq+3bHHuCepErCfHdrqAqBIPeiGNR2CiAJfMR4RkLqDstY6yBugWNAriazLQ4XCNvZGH02SdW2H2o/Cr58tIRPq335ricInodgGeMeX1ldTDhBFN8WJkA=="};
+const G = q => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
+const D = (dest, mode, origin) => 'https://www.google.com/maps/dir/?api=1' + (origin ? '&origin=' + encodeURIComponent(origin) : '') + '&destination=' + encodeURIComponent(dest) + (mode ? '&travelmode=' + mode : '');
+
+const DAYS = [
+ {id:'fri',date:'2026-12-11',name:'Friday 11 Dec',short:'Fri',dn:'11',sum:'Arrive, check in, shop, Sajado dinner',
+  route:'https://www.google.com/maps/dir/?api=1&travelmode=walking&origin=Lindengasse%2037%2C%201070%20Wien&destination=Spittelberggasse%2C%201070%20Wien&waypoints=Zollergasse%2014%2C%201070%20Wien',
+  items:[
+  {t:'10:30',h:'Flight BZ316 departs Tel Aviv',p:'Lands Vienna 13:15. Booking ref (PNR) {pnr}.'},
+  {t:'13:15',h:'Land in Vienna',p:'Passports and bags usually take 45–60 min (estimate). Then see "Getting to the apartment" on the Today tab.',q:'Vienna International Airport, 1300 Schwechat',go:[APT,'transit','Vienna International Airport']},
+  {t:'15:00',h:'Apartment check-in opens',p:'Door codes only work from 15:00. If you arrive earlier, ask Moe whether bags can be dropped. Not confirmed.',q:APT,tel:MOE},
+  {t:'16:00',h:'Walk Mariahilfer Straße',s:'s',p:'Shops open: Gerngross until 20:00 on Friday.',q:'Gerngross and Mariahilfer Straße shops, Mariahilfer Straße 42-48, 1070 Wien'},
+  {t:'19:30',h:'Dinner at Sajado, Zollergasse 14',s:'b',p:'Table for 6, name Boaz Farkash. Ask for non-spicy dishes for the 5-year-old.',q:'Sajado, Zollergasse 14, 1070 Wien',tel:'+43 1 5896384'},
+  {t:'21:00',h:'Optional: Spittelberg Christmas market',s:'s',p:'Open until 21:30 on Friday. Close to Sajado.',q:'Spittelberg Christmas Market, Spittelberggasse, 1070 Wien'}]},
+ {id:'sat',date:'2026-12-12',name:'Saturday 12 Dec',short:'Sat',dn:'12',sum:'Naschmarkt, shopping, ice skating, Danieli',
+  route:'https://www.google.com/maps/dir/?api=1&travelmode=walking&origin=Lindengasse%2037%2C%201070%20Wien&destination=Himmelpfortgasse%203%2C%201010%20Wien&waypoints=Naschmarkt%20510%2C%201060%20Wien%7CRathausplatz%2C%201010%20Wien',
+  items:[
+  {t:'09:30',h:'Naschmarkt',s:'s',p:'Stalls open until 18:00, flea market until 15:00 (reduced in December).',q:'Naschmarkt, Naschmarkt, 1060 Wien'},
+  {t:'12:00',h:'Lunch at NENI',s:'s',p:'In the Naschmarkt. Not booked: reserve a table or go early.',q:'NENI am Naschmarkt, Naschmarkt 510, 1060 Wien'},
+  {t:'13:30',h:'Main shopping on Mariahilfer Straße',s:'s',p:'Gerngross closes 18:00 on Saturday. Plan to finish by 17:00.',q:'Gerngross and Mariahilfer Straße shops, Mariahilfer Straße 42-48, 1070 Wien'},
+  {t:'17:00',h:'Rest at the apartment',q:APT},
+  {t:'18:30',h:'Rathausplatz Christkindlmarkt and ice skating',s:'s',p:'Market and Eistraum open until 22:00. Skate rental on site. Allow a slot before dinner.',q:'Wiener Christkindlmarkt (Rathausplatz), Rathausplatz, 1010 Wien'},
+  {t:'20:15',h:'Dinner at Ristorante Danieli, Himmelpfortgasse 3',s:'b',p:'Table for 6, confirmed by the restaurant. Near Stephansdom. Leave the rink around 19:45.',q:'Ristorante Danieli, Himmelpfortgasse 3, 1010 Wien',tel:'+43 1 5137913'}]},
+ {id:'sun',date:'2026-12-13',name:'Sunday 13 Dec',short:'Sun',dn:'13',sum:'Museum, old town walk, Figlmüller, Bauernbräu',
+  route:'https://www.google.com/maps/dir/?api=1&travelmode=walking&origin=Maria-Theresien-Platz%2C%201010%20Wien&destination=B%C3%A4ckerstra%C3%9Fe%206%2C%201010%20Wien&waypoints=Heldenplatz%2C%201010%20Wien%7CKohlmarkt%2C%201010%20Wien%7CGraben%2C%201010%20Wien',
+  items:[
+  {t:'09:00',h:'Natural History Museum',s:'s',p:'Open 09:00–18:00, last entry 17:30. Adults 18 EUR, under 19 free. Allow about 2 hours. Tickets not bought. Shops are closed today, so this is the museum day.',q:'Natural History Museum, Maria-Theresien-Platz, 1010 Wien'},
+  {t:'11:15',h:'Maria-Theresien-Platz Christmas market',s:'s',p:'Opens 11:00 today. Directly outside the museum.',q:'Weihnachtsdorf Maria-Theresien-Platz, Maria-Theresien-Platz, 1010 Wien'},
+  {t:'12:00',h:'Walk: Heldenplatz, Hofburg, Michaelerplatz, Kohlmarkt, Graben to Stephansdom',s:'s',p:"About 2 km on foot. Go at a kid's pace and aim to reach Bäckerstraße by 13:00.",q:'Hofburg and Heldenplatz, Heldenplatz, 1010 Wien'},
+  {t:'13:00',h:'Lunch at Figlmüller, Bäckerstraße 6',s:'b',p:'Table for 6, confirmed (no deposit). The table is held until 13:15.',q:'Figlmüller Bäckerstraße, Bäckerstraße 6, 1010 Wien',tel:'+43 1 512 17 60'},
+  {t:'15:00',h:'Cake at Demel or Café Sacher, markets at Stephansplatz and Am Hof',s:'s',p:'Demel open to 19:00, Sacher to 23:00. Both markets are open.',q:'Demel, Kohlmarkt 14, 1010 Wien',alt:[['Sacher','Café Sacher, Philharmonikerstraße 4, 1010 Wien']]},
+  {t:'19:00',h:'Dinner at Bauernbräu, Gumpendorfer Straße 134-136',s:'b',p:'Table for 6, held for 2 hours (to about 21:00). About 1.3 km (straight line) from the apartment, so allow a taxi or U-Bahn.',q:'Bauernbräu, Gumpendorfer Straße 134-136, 1060 Wien',tel:'+43 1 595 38 38',mode:'transit'}]},
+ {id:'mon',date:'2026-12-14',name:'Monday 14 Dec',short:'Mon',dn:'14',sum:'Breakfast and flight home',
+  route:'https://www.google.com/maps/dir/?api=1&travelmode=walking&origin=Lindengasse%2037%2C%201070%20Wien&destination=Marxergasse%201b%2C%201030%20Wien',
+  items:[
+  {t:'09:00',h:'Breakfast at Café Jelinek',s:'s',p:'Opens 09:00. Optional. Earlier and takeaway options are under Eat → Breakfast.',q:'Café Jelinek, Otto-Bauer-Gasse 5, 1060 Wien'},
+  {t:'10:30',h:'Leave the apartment',p:'Checkout is by 11:00. Leave 10:30–10:45. Close the doors, take the smartchips if used.'},
+  {t:'11:15',h:'CAT bus from Wien Mitte (Marxergasse 1b)',p:'21 minutes, every 12 minutes until 19:00. See "Going home" under Bookings.',q:'Marxergasse 1b, 1030 Wien',mode:'transit'},
+  {t:'14:45',h:'Flight BZ317 departs Vienna',p:'Lands Tel Aviv 19:15. PNR {pnr}. Aim to be at the airport by about 12:30.',q:'Vienna International Airport, 1300 Schwechat'}]}
+];
+
+const FOOD = [
+ {n:'Sajado',k:'Sushi',a:'Zollergasse 14, 1070 Wien',h:'Daily 11:30–22:30',bk:'Fri 11 Dec 19:30 · table for 6, name Boaz Farkash',p:'Ask for non-spicy dishes for the 5-year-old.',d:'70 m',tel:'+43 1 5896384',src:'Hours: sajado.at, checked Dec 10'},
+ {n:'Schnitzelwirt',a:'Neubaugasse 52, 1070 Wien',h:'Tue–Sat, kitchen 10:45–21:30. Closed Sun and Mon',p:'Huge, cheap pork schnitzel, 5 minutes from the apartment. Closed on Sunday. Not booked.',d:'300 m',src:'Checked Nov 18, not rechecked'},
+ {n:'Café Jelinek',a:'Otto-Bauer-Gasse 5, 1060 Wien',h:'Daily 09:00–22:00',p:'Neighborhood café. Monday breakfast before checkout.',d:'540 m',src:'cafejelinek.steman.at, checked Dec 10'},
+ {n:'Glacis Beisl',a:'Breite Gasse 4, 1070 Wien',h:'Daily 12:00–24:00, kitchen to 22:30 (Sun 21:30)',p:'Classic Viennese beisl in the MuseumsQuartier, open on Sunday. Not booked.',d:'610 m',src:'Checked Nov 18, not rechecked'},
+ {n:'Café Sperl',a:'Gumpendorfer Straße 11, 1060 Wien',h:'Daily; Sun 10:00–20:00',p:'Old-school coffeehouse, about 12 minutes on foot from the apartment.',d:'790 m',src:'Checked Nov 18, not rechecked'},
+ {n:'NENI am Naschmarkt',a:'Naschmarkt 510, 1060 Wien',h:'Mon–Sat 08:00–23:00, Sun 09:00–21:00',p:'Middle Eastern sharing plates inside the Naschmarkt. Good Saturday lunch. Not booked; reserving a table is smart.',d:'890 m',src:'nenifood.com, checked Dec 10'},
+ {n:'Disco Volante',a:'Gumpendorfer Straße 98, 1060 Wien',h:'Check hours in Google Maps',p:'Neapolitan pizza, relaxed with kids. Not booked.',d:'970 m',src:'Hours unverified'},
+ {n:'Bauernbräu',a:'Gumpendorfer Straße 134-136, 1060 Wien',h:'Sun 12:00–22:30 (per Falter listing)',bk:'Sun 13 Dec 19:00 · table for 6, held for 2 hours',p:'The restaurant gave 19:00, not the 19:30 you asked for. Brewery restaurant.',d:'1.3 km',tel:'+43 1 595 38 38',src:'Hours: falter.at listing, checked Dec 10; not the restaurant site. Phone from a listing site'},
+ {n:'Bitzinger Würstelstand',a:'Albertinaplatz 1, 1010 Wien',h:'Daily 08:00–04:00',p:'Classic sausage stand, a quick stop behind the Opera.',d:'1.4 km',src:'Checked Nov 18, not rechecked'},
+ {n:'Café Sacher',a:'Philharmonikerstraße 4, 1010 Wien',h:'Daily 07:00–23:00',p:'Sachertorte. Cake stop near the Opera.',d:'1.5 km',src:'sacher.com, checked Dec 10'},
+ {n:'Demel',a:'Kohlmarkt 14, 1010 Wien',h:'Daily 10:00–19:00. No reservations',p:'Imperial pastry shop. Expect a queue in December, go early. Kaiserschmarrn 10:00–19:00.',d:'1.6 km',src:'demel.com, checked Dec 10'},
+ {n:'Plachuttas Gasthaus zur Oper',a:'Walfischgasse 5, 1010 Wien',h:'Daily 11:30–24:00',p:'Viennese classics opposite the Opera. Pricier, main dishes about 20–40 EUR. Not booked.',d:'1.6 km',src:'Checked Nov 18, not rechecked'},
+ {n:'Ristorante Danieli',k:'Italian',a:'Himmelpfortgasse 3, 1010 Wien',h:'Daily 11:30–24:00, kitchen to 23:00',bk:'Sat 12 Dec 20:15 · table for 6, confirmed by the restaurant',p:'A few minutes from Stephansdom.',d:'1.7 km',tel:'+43 1 5137913',src:'Hours: danieli.at, checked Dec 10'},
+ {n:'Meissl & Schadn',a:'Schubertring 10-12, 1010 Wien',h:'Daily 11:30–23:00, kitchen to 22:00',p:'Schnitzel with an open show kitchen. Book ahead. Not booked.',d:'1.8 km',src:'Checked Nov 18, not rechecked'},
+ {n:'Ribs of Vienna',a:'Weihburggasse 22, 1010 Wien',h:'Sat and Sun 12:00–24:00, kitchen to 22:30',p:'Ribs and wings in a basement. Teens like it. Book online. Not booked.',d:'1.9 km',src:'Checked Nov 18, not rechecked'},
+ {n:'Figlmüller Bäckerstraße',a:'Bäckerstraße 6, 1010 Wien',h:'Daily 11:30–23:30, kitchen to 22:00',bk:'Sun 13 Dec 13:00 · table for 6, confirmed via TheFork, no deposit, held until 13:15',p:'The famous pork schnitzel is the one that covers the plate.',d:'2.1 km',tel:'+43 1 512 17 60',src:'Hours: figlmueller.at, checked Dec 10'},
+ {n:'Soya',k:'Sushi',a:'Rotgasse 8, 1010 Wien',h:'Not verified',p:'Sushi with a kids menu and high chairs per the earlier research. Not booked, availability for six not checked.',d:'2.2 km',src:'Hours unverified'},
+ {n:'Salm Bräu',a:'Rennweg 8, 1030 Wien',h:'Daily 11:00–23:30, kitchen to 22:30',p:'Big brewery hall near the Belvedere, easy for six. Not booked.',d:'2.3 km',src:'Checked Nov 18, not rechecked'}
+];
+
+const BFAST = [
+ {n:'ULRICH',top:1,a:'St.-Ulrichs-Platz 1',h:'Open Sat, Sun and Mon; breakfast until 15:00 on weekends',p:'Top pick for the family. Google 4.5. A table for 6 can be booked online.',w:'8 min walk',tel:'+43 1 961 27 82',m:'https://www.google.com/maps/search/?api=1&query=ULRICH&query_place_id=ChIJ219HP5IHbUcRbUPt1aeiwnw'},
+ {n:'ERICH',a:'Neustiftgasse 27',h:'Open Sat, Sun and Mon',p:'Google 4.4. On weekends reservations are taken only for 9:00 sharp; otherwise walk-in.',w:'9 min walk',tel:'+43 1 890 64 00',m:'https://www.google.com/maps/search/?api=1&query=ERICH&query_place_id=ChIJebcVTJIHbUcRdiog2-iHs5c'},
+ {n:'Cafe Ritter',a:'Mariahilfer Str. 73',h:'Open Sat, Sun and Mon; Sunday from 9:00',p:'Classic Viennese coffeehouse. Google 4.3.',w:'4 min walk',tel:'+43 1 587 82 38',m:'https://www.google.com/maps/search/?api=1&query=Cafe+Ritter&query_place_id=ChIJCb4G_4sHbUcRAwjrbC7j5VI'},
+ {n:'Cafe Zehnsiebzig',a:'Burggasse 68',h:'Daily 8:45–21:55',p:'Google 4.6. Vegan and gluten-free options.',w:'9 min walk',m:'https://www.google.com/maps/search/?api=1&query=Caf%C3%A9+Zehnsiebzig&query_place_id=ChIJKY4-w1AHbUcRSVnQr4r61RQ'},
+ {n:'Bome Cafe',a:'Lindengasse 5',h:'Listed as 9:30–19:00, NOT verified (Falter listing only)',p:'Small café on the same street as the apartment. Google 4.7.',w:'4 min walk',m:'https://www.google.com/maps/search/?api=1&query=Bome+Caf%C3%A9&query_place_id=ChIJAQs3DjEHbUcROvHxicjyMUg',src:'Google Maps, checked Dec 10; hours from a falter.at listing, unverified'},
+ {n:'Cafe Westend',a:'Mariahilfer Str. 128',h:'Daily 8:00–23:00',p:'Google 4.1. The far option, past the other end of Mariahilfer Straße.',w:'14 min walk',m:'https://www.google.com/maps/search/?api=1&query=Caf%C3%A9+Westend&query_place_id=ChIJc9Eny08HbUcR_PEbCzTGCsY'},
+ {n:'Joseph Brot',go:1,a:'Kirchengasse 3',h:'Daily 7:00–19:00',p:'Bio bakery: bread, pastries and coffee to go.',w:'3 min walk',m:'https://www.google.com/maps/search/?api=1&query=Joseph+Brot+%E2%80%A2+Wien+Bio+B%C3%A4ckerei&query_place_id=ChIJI9mA6D0HbUcR9D20YYiJBM4'},
+ {n:'PAM',go:1,a:'Kirchengasse 17',h:'Daily 7:50–17:00',p:'Breakfast bagels and micro-roastery coffee. Tiny place, best for takeaway.',w:'3 min walk',m:'https://www.google.com/maps/search/?api=1&query=PAM+%22Breakfast-Bagel-Micro+Roastery%22&query_place_id=ChIJe8FxaaUHbUcRIeABM4uharc'}
+];
+
+const SIGHTS = [
+ {n:'Gerngross and Mariahilfer Straße shops',a:'Mariahilfer Straße 42-48, 1070 Wien',h:'Gerngross: Fri 09:30–20:00, Sat 09:30–18:00, Sun closed',p:'The shopping street starts at the apartment. Zara, H&M, Pull&Bear and others are on it. Other stores have their own hours. Shops are closed on Sunday.',d:'210 m',src:'gerngross.at, checked Dec 10; other stores unverified'},
+ {n:'Natural History Museum (NHM)',q:'Natural History Museum, Maria-Theresien-Platz, 1010 Wien',a:'Maria-Theresien-Platz, 1010 Wien',h:'Sun 13 Dec 09:00–18:00, last entry 17:30',p:'Adults 18 EUR, children and teens under 19 free. Halls 31 and 32 (and 24 per the German page) are closed for renovation. Tickets not bought. Main entrance on Maria-Theresien-Platz.',d:'900 m',src:'nhm.at, checked Dec 10'},
+ {n:'Naschmarkt',a:'Naschmarkt, 1060 Wien',h:'Stalls Mon–Fri 06–21, Sat 06–18. Restaurants Sat 06–23, Sun 09–21. Flea market Sat 06:30–15:00',p:'Stalls are closed on Sunday, restaurants open. On Dec 12–24 the Saturday flea market is limited because of the Christmas tree market. About 15 minutes on foot from the apartment.',d:'990 m',src:'wien.gv.at, checked Dec 10'},
+ {n:'Hofburg and Heldenplatz',a:'Heldenplatz, 1010 Wien',h:'Outdoor walk',p:'Palace squares on the walk to Michaelerplatz, Kohlmarkt and Graben.',d:'1.2 km'},
+ {n:'Graben and Kohlmarkt',a:'Graben, 1010 Wien',h:'Outdoor walk',p:'The elegant pedestrian streets between the Hofburg and Stephansdom. Shops are closed on Sunday but the walk is the point.',d:'1.7 km'},
+ {n:"Stephansdom (St. Stephen's Cathedral)",q:'Stephansdom, Stephansplatz 3, 1010 Wien',a:'Stephansplatz 3, 1010 Wien',h:'Visiting hours not verified',p:'Outside is free to see. Check the cathedral site for visiting hours and tower tickets.',d:'2.0 km',src:'Hours unverified'},
+ {n:'Technisches Museum Wien (optional)',q:'Technisches Museum Wien, Mariahilfer Straße 212, 1140 Wien',a:'Mariahilfer Straße 212, 1140 Wien',h:'Sat and Sun 10:00–18:00, tills close 17:30',p:'Optional rainy-day idea. About 4 km from the apartment, so it needs the U3 or tram.',d:'2.6 km',mode:'transit',src:'technischesmuseum.at, checked Dec 10'}
+];
+
+// hours per day: [Fri, Sat, Sun]
+const MARKETS = [
+ {n:'Spittelberg Christmas Market',a:'Spittelberggasse, 1070 Wien',o:[['14:00','21:30'],['11:00','21:30'],['11:00','21:30']],se:'13 Nov–23 Dec',p:'Baroque lanes with 122 stalls and 22 food stalls, the closest market to the apartment. Fri 11 Dec after Sajado is the suggestion.',d:'510 m',tag:'Closest'},
+ {n:'Weihnachtsdorf Maria-Theresien-Platz',a:'Maria-Theresien-Platz, 1010 Wien',o:[['11:00','22:00'],['11:00','22:00'],['11:00','21:00']],se:'20 Nov–26 Dec',p:'Right outside the Natural History Museum, so it fits Sunday morning at the NHM.',d:'930 m'},
+ {n:'Wiener Christkindlmarkt (Rathausplatz) + Eistraum ice rink',short:'Rathausplatz + ice rink',a:'Rathausplatz, 1010 Wien',o:[['10:00','22:00'],['10:00','22:00'],['10:00','22:00']],se:'13 Nov–26 Dec',p:'The biggest market, 97 stalls. The Eistraum ice rink is next to it, open daily 10:00–22:00. Skate rental on site, kids sizes 23–36, small adjustable skates (21–25) for the youngest. Tickets: adults 11.00 EUR, children (born 2012 or later) 7.80 EUR, about 10% cheaper online. A 15-year-old may be charged the adult price. Suggested skating slot: Sat 12 Dec 18:30.',d:'1.3 km',tag:'Biggest',src:'Official: christkindlmarkt.at and Marktamt press release (Oct 29), checked Dec 10'},
+ {n:'Kunstadventmarkt Karlskirche (Karlsplatz)',short:'Karlskirche',a:'Karlsplatz, 1040 Wien',o:[['11:00','21:00'],['11:00','21:00'],['11:00','21:00']],se:'13 Nov–23 Dec',p:'83 art and craft stalls, 12 food stalls. Close to the Naschmarkt.',d:'1.6 km'},
+ {n:'Weihnachtsdorf Universität Wien Campus',short:'Uni Campus',a:'Spitalgasse 2, 1090 Wien',o:[['14:00','23:00'],['11:00','23:00'],['12:00','21:00']],se:'13 Nov–23 Dec',p:'Beer-garden style campus village, 43 stalls. Not on the plan.',d:'1.7 km'},
+ {n:'Altwiener Christkindlmarkt (Freyung)',short:'Freyung',a:'Freyung, 1010 Wien',o:[['10:00','21:00'],['10:00','21:00'],['10:00','21:00']],se:'14 Nov–23 Dec',p:'57 stalls, 16 food stalls. A short detour from Am Hof.',d:'1.7 km'},
+ {n:'Weihnachtsmarkt Am Hof',short:'Am Hof',a:'Am Hof, 1010 Wien',o:[['10:00','22:00'],['10:00','22:00'],['10:00','22:00']],se:'13 Nov–23 Dec',p:'76 stalls, 25 food stalls. On the Sunday walk between Freyung and Graben.',d:'1.8 km'},
+ {n:'Weihnachtszauber Schwarzenbergplatz',short:'Schwarzenbergplatz',a:'Schwarzenbergplatz, 1030 Wien',o:[['11:00','21:00'],['10:00','21:00'],['10:00','21:00']],se:'13 Nov–26 Dec',p:'48 stalls, 14 food stalls, near Karlsplatz and the Ringstraße.',d:'1.9 km'},
+ {n:'Weihnachtsmarkt Stephansplatz',short:'Stephansplatz',a:'Stephansplatz, 1010 Wien',o:[['11:00','21:00'],['11:00','21:00'],['11:00','21:00']],se:'6 Nov–24 Dec',p:'At the cathedral, 5 minutes from Figlmüller and Danieli.',d:'2.0 km',src:'Marktamt press release (Oct 29), checked Dec 10. Other sites list a later end date; irrelevant for your dates'},
+ {n:'K&K Weihnachtsmarkt Schloss Belvedere',short:'Belvedere',a:'Prinz-Eugen-Straße 27, 1030 Wien',o:[['11:00','21:00'],['10:00','23:00'],['10:00','23:00']],se:'20 Nov–31 Dec',p:'38 stalls at the palace. Further out, near Salm Bräu.',d:'2.4 km'},
+ {n:'Weihnachtsmarkt Schloss Schönbrunn',short:'Schönbrunn',a:'Schönbrunner Schloßstraße 47, 1130 Wien',o:[['10:00','21:00'],['10:00','21:00'],['10:00','21:00']],se:'6 Nov–24 Dec (other sites say Jan 6)',p:'99 stalls, far west of the center, about 5 km from the apartment. Only if you have a spare half day. Not on the plan.',d:'3.2 km',mode:'transit'}
+];
+
+/* ---------- map data ---------- */
+const LL = {
+ 'Sajado':[48.200491,16.35078],'Schnitzelwirt':[48.202525,16.349236],'Café Jelinek':[48.195049,16.349533],'Glacis Beisl':[48.20336,16.357219],
+ 'Café Sperl':[48.199838,16.36117],'NENI am Naschmarkt':[48.197899,16.362127],'Disco Volante':[48.191417,16.347516],'Bauernbräu':[48.19065,16.339915],
+ 'Bitzinger Würstelstand':[48.2042,16.3688],'Café Sacher':[48.203876,16.369789],'Demel':[48.208605,16.367211],'Plachuttas Gasthaus zur Oper':[48.203575,16.371082],
+ 'Ristorante Danieli':[48.205954,16.371919],'Meissl & Schadn':[48.202376,16.375034],'Ribs of Vienna':[48.205758,16.374996],'Figlmüller Bäckerstraße':[48.209274,16.37556],
+ 'Soya':[48.211072,16.374859],'Salm Bräu':[48.19641,16.381252],
+ 'ULRICH':[48.204406,16.352925],'ERICH':[48.205139,16.352712],'Cafe Ritter':[48.198031,16.35057],'Cafe Zehnsiebzig':[48.204399,16.347563],
+ 'Bome Cafe':[48.20116,16.354467],'Cafe Westend':[48.196207,16.340052],'Joseph Brot':[48.199908,16.35246],'PAM':[48.201527,16.35183],
+ 'Gerngross and Mariahilfer Straße shops':[48.199851,16.353757],'Natural History Museum (NHM)':[48.205269,16.359755],'Naschmarkt':[48.199,16.364],
+ 'Hofburg and Heldenplatz':[48.205798,16.364532],'Graben and Kohlmarkt':[48.208366,16.370204],"Stephansdom (St. Stephen's Cathedral)":[48.208492,16.373127],
+ 'Technisches Museum Wien (optional)':[48.190921,16.318035],
+ 'Spittelberg Christmas Market':[48.203535,16.355153],'Weihnachtsdorf Maria-Theresien-Platz':[48.20451,16.360896],'Wiener Christkindlmarkt (Rathausplatz) + Eistraum ice rink':[48.211978,16.358678],
+ 'Kunstadventmarkt Karlskirche (Karlsplatz)':[48.1989,16.3714],'Weihnachtsdorf Universität Wien Campus':[48.217227,16.353274],'Altwiener Christkindlmarkt (Freyung)':[48.211615,16.365193],
+ 'Weihnachtsmarkt Am Hof':[48.211105,16.367663],'Weihnachtszauber Schwarzenbergplatz':[48.198338,16.376472],'Weihnachtsmarkt Stephansplatz':[48.2079,16.3724],
+ 'K&K Weihnachtsmarkt Schloss Belvedere':[48.191502,16.381664],'Weihnachtsmarkt Schloss Schönbrunn':[48.184989,16.311568]
+};
+const HOME_LL = [48.199961, 16.350281], MITTE_LL = [48.207481, 16.386861];
+const SHOP = ['Gerngross and Mariahilfer Straße shops', 'Naschmarkt', 'Graben and Kohlmarkt'];
+const CATS = [
+ {id:'all', l:'All', c:'#1c1718'},
+ {id:'booked', l:'Booked', c:'#f2c14e'},
+ {id:'food', l:'Food', c:'#c8102e', ic:'<path d="M5 3v6a2.5 2.5 0 0 0 5 0V3M7.5 3v18M17 21V3c-2 1-3.5 3.5-3.5 7.5H17"/>'},
+ {id:'bf', l:'Breakfast', c:'#d9822b', ic:'<path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 3v3M12 3v3"/>'},
+ {id:'sights', l:'Sights', c:'#2f6db5', ic:'<path d="M3 21h18M5 21V10M19 21V10M9 21v-7M15 21v-7M3 10l9-6 9 6z"/>'},
+ {id:'markets', l:'Markets', c:'#1f8a4c', ic:'<path d="M12 2 6 10h3l-4 6h4l-3 5h12l-3-5h4l-4-6h3z"/>'},
+ {id:'shop', l:'Shopping', c:'#8e44ad', ic:'<path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/>'}
+];
+const CAT = Object.fromEntries(CATS.map(c => [c.id, c]));
+function mapPoints() {
+  const P = [];
+  const add = (x, cat, list) => { const ll = LL[x.n]; if (!ll) return; P.push({x, cat, ll, id:'p' + P.length, tags:[cat, ...(x.bk ? ['booked'] : []), ...(SHOP.includes(x.n) ? ['shop'] : [])]}); };
+  FOOD.forEach(x => add(x, 'food')); BFAST.forEach(x => add(x, 'bf'));
+  SIGHTS.forEach(x => add(x, SHOP.includes(x.n) && x.n !== 'Naschmarkt' ? 'shop' : 'sights')); MARKETS.forEach(x => add(x, 'markets'));
+  return P;
+}
+const PTS = mapPoints();
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tel = n => 'tel:' + n.replace(/[^+\d]/g, '');
+const store = {get(k,d){try{const v=localStorage.getItem('vtrip.'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('vtrip.'+k,JSON.stringify(v))}catch(e){}}};
+const I = {
+ pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+ go:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 21 3l-8 18-2-8z"/></svg>',
+ call:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>',
+ mapI:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>',
+ route:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H16"/></svg>'
+};
+const chips = (q, o = {}) => {
+  let h = '';
+  if (q) h += `<a class="chip" href="${esc(o.m || G(q))}" target="_blank" rel="noopener">${I.pin}Map</a><a class="chip" href="${esc(D(q, o.mode))}" target="_blank" rel="noopener">${I.go}Directions</a>`;
+  (o.alt || []).forEach(([l, aq]) => h += `<a class="chip" href="${esc(G(aq))}" target="_blank" rel="noopener">${I.pin}${esc(l)}</a>`);
+  if (o.tel) h += `<a class="chip" href="${tel(o.tel)}">${I.call}${esc(o.tel)}</a>`;
+  return h ? `<div class="mini">${h}</div>` : '';
+};
+
+/* time in Vienna */
+function vNow() {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {timeZone:'Europe/Vienna',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(x => [x.type, x.value]));
+  return {date:`${p.year}-${p.month}-${p.day}`, mins:+p.hour * 60 + +p.minute, hm:`${p.hour}:${p.minute}`};
+}
+const mins = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+const dayDiff = (a, b) => Math.round((Date.UTC(...b.split('-').map((v, i) => i === 1 ? v - 1 : +v)) - Date.UTC(...a.split('-').map((v, i) => i === 1 ? v - 1 : +v))) / 864e5);
+
+/* ---------- secret (door codes, PNR) ---------- */
+let SEC = null;
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function unlock(pass) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass.trim().toLowerCase()), 'PBKDF2', false, ['deriveKey']);
+  const k = await crypto.subtle.deriveKey({name:'PBKDF2', salt:b64(SECRET.salt), iterations:SECRET.it, hash:'SHA-256'}, key, {name:'AES-GCM', length:256}, false, ['decrypt']);
+  const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:b64(SECRET.iv)}, k, b64(SECRET.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+const pnr = () => SEC ? `<b>${esc(SEC.pnr)}</b>` : '<span class="small">(unlock on Today)</span>';
+const fill = s => esc(s).replace('{pnr}', pnr());
+
+function lockBox(id) {
+  return `<form class="lock" data-lock="${id}"><input type="password" autocomplete="off" autocapitalize="none" placeholder="Trip passphrase" aria-label="Trip passphrase"><button class="btn p" type="submit">Unlock</button></form><div class="err" id="err-${id}"></div>`;
+}
+document.addEventListener('submit', async e => {
+  const f = e.target.closest('[data-lock]'); if (!f) return;
+  e.preventDefault();
+  const v = f.querySelector('input').value; const er = document.getElementById('err-' + f.dataset.lock);
+  try { SEC = await unlock(v); store.set('pass', v); render(); toast('Unlocked on this phone'); }
+  catch (x) { if (er) er.textContent = crypto.subtle ? 'That passphrase did not work.' : 'Unlocking needs the installed app (https).'; }
+});
+
+/* ---------- views ---------- */
+function timeline(day, now) {
+  const isToday = now.date === day.date, past = now.date > day.date;
+  let nextFound = false;
+  return `<ul class="tl">${day.items.map((it, i) => {
+    const m = mins(it.t), nx = day.items[i + 1] ? mins(day.items[i + 1].t) : 24 * 60;
+    let cls = '';
+    if (past || (isToday && nx <= now.mins && m < now.mins)) cls = 'past';
+    if (isToday && !nextFound && now.mins < nx) { cls = 'now'; nextFound = true; }
+    const bd = it.s === 'b' ? '<span class="bd b">Booked</span>' : it.s === 's' ? '<span class="bd s">Suggested</span>' : '';
+    return `<li class="${cls}"><div class="tm">${it.t}</div><div><h3>${esc(it.h)}${bd}</h3>${it.p ? `<p>${fill(it.p)}</p>` : ''}${it.go ? `<div class="mini"><a class="chip" href="${esc(D(...it.go))}" target="_blank" rel="noopener">${I.go}Airport → apartment</a></div>` : chips(it.q, it)}</div></li>`;
+  }).join('')}</ul>`;
+}
+
+function homeCard(open) {
+  const codes = SEC ? `<ol class="steps">${SEC.steps.map(s => `<li>${esc(s).replace(/\[(.+?)\]/g, '<span class="code">$1</span>')}</li>`).join('')}</ol><p class="small">${esc(SEC.alt)}</p>`
+    : `<p class="small">The door codes are locked. Enter the passphrase once and they stay on this phone, offline too.</p>${lockBox('home')}`;
+  return `<div class="card"><h3>Home base · apartment 5E</h3>
+   <p>Grand Quarters Mariahilf Residence<br>Lindengasse 37, 1070 Vienna</p>
+   <dl class="kv"><dt>Check-in</dt><dd>Fri 11 Dec from 15:00</dd><dt>Checkout</dt><dd>Mon 14 Dec by 11:00</dd><dt>Host</dt><dd>Moe · <a href="${tel(MOE)}">${MOE}</a></dd></dl>
+   <div class="acts"><a class="btn p" href="${esc(D(HOME))}" target="_blank" rel="noopener">${I.go}Take me home</a><a class="btn g" href="${esc(G(APT))}" target="_blank" rel="noopener">${I.pin}Map</a><a class="btn g" href="${tel(MOE)}">${I.call}Call Moe</a></div>
+   <details ${open ? 'open' : ''} style="margin-top:14px"><summary style="cursor:pointer;font-weight:650;min-height:32px">How to get in</summary>
+   <p class="small">Codes work from 15:00 on Fri 11 Dec. If a code fails, call Moe.</p>${codes}</details></div>`;
+}
+
+function arrivalCard() {
+  return `<div class="card" id="arrival"><h3>Getting to the apartment (Fri)</h3>
+  <p>Flight BZ316 lands 13:15. The S-Bahn trunk line through Wien Mitte is closed until about Oct 2027: the S7 does not run through Wien Mitte, and the CAT runs as replacement buses from the airport to Wien Mitte (stop Marxergasse 1b). ÖBB Railjet and Intercity trains still run between the airport and Hauptbahnhof.</p>
+  <ol class="steps"><li>CAT bus from the airport (Terminal 3, bus stop 0, in front of arrivals) to Wien Mitte, stop Marxergasse 1b. About 21 minutes, every 12 minutes from 07:00 to 19:00. Children to 15 ride free (per CAT). Adult single fare listed at 14.90 EUR.</li>
+  <li>From Wien Mitte take the U3 toward Ottakring to Neubaugasse (check the exact route in Google Maps), then walk to Lindengasse 37.</li>
+  <li>A taxi or ride service is simpler with six people and bags. Price not verified.</li></ol>
+  <div class="mini"><a class="chip r" href="https://www.google.com/maps/dir/?api=1&travelmode=transit&origin=Marxergasse%201b%2C%201030%20Wien&destination=Lindengasse%2037%2C%201070%20Wien" target="_blank" rel="noopener">${I.go}Wien Mitte → apartment</a><a class="chip" href="${esc(D(APT, '', 'Vienna International Airport'))}" target="_blank" rel="noopener">${I.go}Airport → apartment</a></div>
+  <p class="small" style="margin-top:10px">Sources: cityairporttrain.com and wien.info, checked Dec 10; rail closure from oebb.at, checked Dec 10. The U3 line and Neubaugasse stop were not checked.</p></div>`;
+}
+
+function returnCard() {
+  return `<div class="card" id="return"><h3>Going home, Mon 14 Dec</h3>
+  <ol class="steps"><li>Leave the apartment 10:30–10:45. Checkout by 11:00.</li>
+  <li>Go to Wien Mitte, bus stop Marxergasse 1b (CAT by bus). Every 12 minutes 07:00–19:00, first bus from Wien Mitte 05:30, last 23:15. 21 minutes.</li>
+  <li>Be at the airport by about 12:30 for BZ317 at 14:45 (suggestion). Lands Tel Aviv 19:15.</li></ol>
+  <p>Booking ref (PNR) ${pnr()}</p>
+  <div class="mini"><a class="chip r" href="https://www.google.com/maps/dir/?api=1&travelmode=transit&origin=Lindengasse%2037%2C%201070%20Wien&destination=Marxergasse%201b%2C%201030%20Wien" target="_blank" rel="noopener">${I.go}Apartment → Wien Mitte</a><a class="chip" href="${esc(G('Vienna International Airport, 1300 Schwechat'))}" target="_blank" rel="noopener">${I.pin}Vienna Airport</a></div>
+  <p class="small" style="margin-top:10px">Source: cityairporttrain.com, checked Dec 10. ÖBB Railjet and Intercity trains still run between the airport and Hauptbahnhof. Taxi price not verified. Parking at Ben Gurion is not covered.</p></div>`;
+}
+
+function renderToday(now) {
+  const di = DAYS.findIndex(d => d.date === now.date);
+  const before = now.date < DAYS[0].date, after = now.date > DAYS[3].date;
+  let st, title, hero = '', day;
+  if (before) {
+    const n = dayDiff(now.date, DAYS[0].date);
+    st = n === 1 ? 'Trip starts tomorrow' : `Trip starts in ${n} days`; title = 'Vienna, 11–14 Dec'; day = DAYS[0];
+    hero = ticket('First up · Fri 11 Dec', day.items[0]);
+  } else if (after) {
+    st = 'Trip complete'; title = 'Welcome home'; day = DAYS[3];
+  } else {
+    day = DAYS[di]; st = `Day ${di + 1} of 4 · ${now.hm} in Vienna`; title = day.name;
+    const nx = day.items.find((it, i) => now.mins < (day.items[i + 1] ? mins(day.items[i + 1].t) : 1440) && mins(it.t) + 90 > now.mins) || day.items.find(it => mins(it.t) >= now.mins);
+    if (nx) { hero = ticket(mins(nx.t) <= now.mins ? 'Now' : 'Next up', nx); const after2 = day.items[day.items.indexOf(nx) + 1]; if (after2) hero += `<p class="then">Then <b>${after2.t} · ${esc(after2.h)}</b>${after2.s === 'b' ? ' (booked)' : ''}</p>`; }
+    else if (DAYS[di + 1]) hero = ticket('Tomorrow first', DAYS[di + 1].items[0]);
+  }
+  $('#status').textContent = st; $('#tTitle').textContent = title;
+  $('#tHero').innerHTML = hero;
+  const arrivalDay = before || di === 0, leaveDay = di === 3;
+  $('#tHome').innerHTML = homeCard(arrivalDay && now.mins >= 13 * 60 || di === 0);
+  $('#tExtra').innerHTML = (arrivalDay ? arrivalCard() : '') + (leaveDay ? returnCard() : '');
+  $('#tDayH').textContent = before ? 'Friday at a glance' : after ? 'Last day' : "Today's plan";
+  $('#tDay').innerHTML = `<p class="small" style="margin:0">${esc(day.sum)}</p>${timeline(day, now)}<a class="btn g route" href="${esc(day.route)}" target="_blank" rel="noopener">${I.route}Walking route for the day</a>`;
+}
+function ticket(k, it) {
+  return `<div class="ticket"><div class="k"><i></i>${esc(k)}${it.s === 'b' ? ' · Booked' : ''}</div><div class="t">${it.t}</div><h3>${esc(it.h)}</h3>${it.p ? `<p>${fill(it.p)}</p>` : ''}<div class="acts">${it.q ? `<a class="btn w" href="${esc(D(it.q, it.mode))}" target="_blank" rel="noopener">${I.go}Directions</a><a class="btn g" href="${esc(G(it.q))}" target="_blank" rel="noopener">${I.pin}Map</a>` : ''}${it.tel ? `<a class="btn g" href="${tel(it.tel)}">${I.call}Call</a>` : ''}</div></div>`;
+}
+
+function seg(el, opts, cur, key, onPick) {
+  el.innerHTML = opts.map(o => `<button type="button" role="tab" aria-selected="${o.id === cur}" class="${o.id === cur ? 'on' : ''}" data-id="${o.id}">${esc(o.l)}${o.s ? `<small>${esc(o.s)}</small>` : ''}</button>`).join('');
+  el.onclick = e => { const b = e.target.closest('button'); if (!b) return; store.set(key, b.dataset.id); onPick(); };
+}
+
+function renderPlan(now) {
+  const def = (DAYS.find(d => d.date === now.date) || (now.date > DAYS[3].date ? DAYS[3] : DAYS[0])).id;
+  const cur = state.day || store.get('day', def);
+  seg($('#daySeg'), DAYS.map(d => ({id:d.id, l:d.short, s:d.dn + ' Dec' + (d.date === now.date ? ' · today' : '')})), cur, 'day', () => { state.day = store.get('day'); renderPlan(vNow()); });
+  const d = DAYS.find(x => x.id === cur);
+  $('#dayBody').innerHTML = `<div class="dayh"><h2 style="margin:0">${esc(d.name)}</h2><p>${esc(d.sum)}</p></div>${timeline(d, now)}<a class="btn g route" href="${esc(d.route)}" target="_blank" rel="noopener">${I.route}Walking route for the day</a>`;
+}
+
+function placeCard(x, i, o = {}) {
+  const q = x.q || `${x.n}, ${x.a}`;
+  return `<li class="${x.bk ? 'bk' : ''}"><div class="hd"><span class="n">${i + 1}</span><div style="flex:1"><h3>${esc(x.n)}${x.k ? ` <span class="small" style="font-family:system-ui;font-weight:500">· ${esc(x.k)}</span>` : ''}${x.bk ? '<span class="bd b">Booked</span>' : ''}${x.top ? '<span class="bd b">Top pick</span>' : ''}${x.tag ? `<span class="bd c">${esc(x.tag)}</span>` : ''}${o.open || ''}</h3><div class="addr">${esc(x.a)}</div></div></div>
+   ${x.bk ? `<div class="bnote"><b>${esc(x.bk)}</b></div>` : ''}
+   <div class="hrs"><b>Hours</b> · ${esc(x.h)}</div>${x.se ? `<div class="hrs"><b>Season</b> · ${esc(x.se)}</div>` : ''}
+   <p class="note">${esc(x.p)}</p>
+   <div class="meta">${x.d ? `<span>${esc(x.d)} from the apartment (straight line)</span>` : ''}${x.w ? `<span>${esc(x.w)} from the apartment</span>` : ''}</div>
+   ${chips(q, {m:x.m, mode:x.mode, tel:x.tel}).replace('</div>', LL[x.n] ? `<a class="chip" href="#map" data-pin="${esc(x.n)}">${I.mapI}On our map</a></div>` : '</div>')}
+   ${o.src !== false && (x.src || o.dsrc) ? `<div class="src">Source: ${esc(x.src || o.dsrc)}</div>` : ''}</li>`;
+}
+
+function renderEat() {
+  const cur = store.get('eat', 'rest');
+  seg($('#eatSeg'), [{id:'rest', l:'Restaurants', s:'18 places'}, {id:'bf', l:'Breakfast', s:'8 near home'}], cur, 'eat', renderEat);
+  if (cur === 'rest') {
+    const only = store.get('bkOnly', false);
+    const list = FOOD.map((x, i) => [x, i]).filter(([x]) => !only || x.bk);
+    $('#eatBody').innerHTML = `<div class="filt"><button class="chip ${only ? '' : 'on'}" data-f="0" type="button">All, by distance</button><button class="chip ${only ? 'on' : ''}" data-f="1" type="button">Booked only (4)</button><a class="chip" href="${esc(G('restaurants near ' + HOME))}" target="_blank" rel="noopener">${I.pin}Search nearby</a></div>
+     <ul class="pl">${list.map(([x, i]) => placeCard(x, i)).join('')}</ul>
+     <p class="small">Your saved Google Maps list "וינה דצמבר 2026" also has the places from the earlier research.</p>`;
+    $('#eatBody').querySelectorAll('[data-f]').forEach(b => b.onclick = () => { store.set('bkOnly', b.dataset.f === '1'); renderEat(); });
+  } else {
+    const main = BFAST.filter(x => !x.go), go = BFAST.filter(x => x.go);
+    $('#eatBody').innerHTML = `<p class="lede" style="margin-top:12px">Every place is open on Saturday, Sunday and Monday (checked Dec 10 on official sites and Google Maps). Ratings are Google ratings. Nothing is booked.</p>
+     <ul class="pl">${main.map((x, i) => placeCard(x, i, {dsrc:'official site and Google Maps, checked Dec 10'})).join('')}</ul>
+     <h2>Monday grab-and-go</h2><p class="sub">Checkout is by 11:00. These two are on Kirchengasse, 3 minutes away, and open early. Café Jelinek (Restaurants, no. 3) is the sit-down option from 09:00.</p>
+     <ul class="pl">${go.map((x, i) => placeCard(x, i + main.length, {dsrc:'official site and Google Maps, checked Dec 10'})).join('')}</ul>`;
+  }
+}
+
+function openState(m, di, now) {
+  if (di < 0 || di > 2) return '';
+  const [a, b] = m.o[di].map(mins);
+  if (now.mins >= a && now.mins < b) return `<span class="bd o">Open · till ${m.o[di][1]}</span>`;
+  if (now.mins < a) return `<span class="bd c">Opens ${m.o[di][0]}</span>`;
+  return '<span class="bd c">Closed now</span>';
+}
+function renderSee(now) {
+  const cur = store.get('see', 'mk');
+  seg($('#seeSeg'), [{id:'mk', l:'Christmas markets', s:'11 markets'}, {id:'sg', l:'Sights', s:'7 places'}], cur, 'see', () => renderSee(vNow()));
+  if (cur === 'sg') {
+    $('#seeBody').innerHTML = `<ul class="pl">${SIGHTS.map((x, i) => placeCard(x, i)).join('')}</ul><a class="btn g route" href="${esc(G('tourist attractions near ' + HOME))}" target="_blank" rel="noopener">${I.pin}Search attractions nearby</a>`;
+    return;
+  }
+  const di = DAYS.findIndex(d => d.date === now.date);
+  const hc = i => i === di ? ' td' : '';
+  $('#seeBody').innerHTML = `<p class="lede" style="margin-top:12px">Closest: Spittelberg. Biggest: Rathausplatz with the ice rink. Most are kid-friendly in the usual sense (punch, sweets, lights); only the Eistraum has official kid-specific details.</p>
+   <h2>Hours on your days</h2>
+   <div class="scroll"><table class="tbl"><thead><tr><th>Market</th><th class="h${hc(0)}">Fri 11</th><th class="h${hc(1)}">Sat 12</th><th class="h${hc(2)}">Sun 13</th></tr></thead><tbody>
+   ${MARKETS.map(m => `<tr><td><a href="#mk-${MARKETS.indexOf(m)}">${esc(m.short || m.n.replace(/ Christmas Market| \(.*\)/, ''))}</a></td>${m.o.map((h, i) => `<td class="h${hc(i)}">${h[0].replace(':00', '')}–${h[1].replace(':00', '')}</td>`).join('')}</tr>`).join('')}
+   </tbody></table></div>
+   <ul class="pl" style="margin-top:20px">${MARKETS.map((m, i) => placeCard({...m, h:m.o.map((h, j) => ['Fri', 'Sat', 'Sun'][j] + ' ' + h.join('–')).join(' · ')}, i, {open:openState(m, di, now), dsrc:'Marktamt press release (Oct 29), checked Dec 10'}).replace('<li', `<li id="mk-${i}"`)).join('')}</ul>
+   <a class="btn g route" href="${esc(G('Christmas market Vienna'))}" target="_blank" rel="noopener">${I.pin}All Christmas markets in Google Maps</a>`;
+}
+
+function renderInfo() {
+  const R = [['Fri 11 Dec', '19:30', 'Sajado', 'Zollergasse 14. Table for 6, name Boaz Farkash. Booked by phone.', '+43 1 5896384', 'Sajado, Zollergasse 14, 1070 Wien'],
+   ['Sat 12 Dec', '20:15', 'Ristorante Danieli', 'Himmelpfortgasse 3. Table for 6, confirmed by the restaurant.', '+43 1 5137913', 'Ristorante Danieli, Himmelpfortgasse 3, 1010 Wien'],
+   ['Sun 13 Dec', '13:00', 'Figlmüller', 'Bäckerstraße 6. Table for 6, confirmed via TheFork, no deposit, table held until 13:15.', '+43 1 512 17 60', 'Figlmüller Bäckerstraße, Bäckerstraße 6, 1010 Wien'],
+   ['Sun 13 Dec', '19:00', 'Bauernbräu', 'Gumpendorfer Straße 134-136. Table for 6, held for 2 hours. Phone number from a listing site.', '+43 1 595 38 38', 'Bauernbräu, Gumpendorfer Straße 134-136, 1060 Wien']];
+  $('#infoBody').innerHTML = `<h2>Restaurant bookings</h2><ul class="tl">${R.map(r => `<li><div class="tm">${r[1]}</div><div><h3>${esc(r[2])} <span class="small" style="font-weight:500">· ${r[0]}</span></h3><p>${esc(r[3])}</p>${chips(r[5], {tel:r[4]})}</div></li>`).join('')}</ul>
+   <h2>Flights</h2><div class="card"><dl class="kv" style="margin:0"><dt>Out</dt><dd><b>BZ316</b> Tel Aviv → Vienna<br>Fri 11 Dec, 10:30–13:15</dd><dt>Back</dt><dd><b>BZ317</b> Vienna → Tel Aviv<br>Mon 14 Dec, 14:45–19:15</dd><dt>PNR</dt><dd>${pnr()}</dd></dl></div>
+   <h2>Apartment</h2><div class="card"><p style="margin-top:0">Grand Quarters Mariahilf Residence, apartment 5E. Fri 11 Dec from 15:00 to Mon 14 Dec 11:00. Door codes are on the Today tab.</p>${chips(APT, {tel:MOE})}</div>
+   <h2>Not booked</h2><div class="card"><p style="margin:0">NHM tickets (Sun), ice skating (Sat), NENI lunch (Sat), any shuttle or taxi to or from the airport.</p></div>
+   <h2>Getting there and back</h2>${arrivalCard()}${returnCard()}
+   <h2>This app</h2><div class="card"><p style="margin-top:0" id="offl">Checking offline status…</p><p>To install: in Safari tap <b>Share → Add to Home Screen</b>; in Chrome on Android tap <b>⋮ → Install app</b>. Open it once with signal and everything works offline after that. Maps and calls need signal.</p><div class="acts"><button class="btn p" type="button" id="share2">Share with family</button>${SEC ? '<button class="btn g" type="button" id="relock">Lock codes on this phone</button>' : ''}</div></div>
+   <p class="small" style="margin-top:20px">Prepared Thu 10 Dec 2026. Hours verified on Dec 10 where a source is named on the card. "Checked Nov 18" means earlier research that was not rechecked. Verify tickets and last-minute changes before you go.</p>`;
+  $('#share2').onclick = share;
+  const rl = $('#relock'); if (rl) rl.onclick = () => { SEC = null; store.set('pass', null); render(); toast('Codes locked'); };
+  offlineStatus();
+}
+
+/* ---------- map (MapLibre + OpenFreeMap, cached for offline) ---------- */
+let MAP = null, MARK = {}, ME = null, pendingPin = null, mapReady = false;
+const dark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
+const STYLE = () => 'https://tiles.openfreemap.org/styles/' + (dark() ? 'dark' : 'positron');
+const lnglat = ll => [ll[1], ll[0]];
+const km = (a, b) => { const r = Math.PI / 180, x = (b[1] - a[1]) * r * Math.cos((a[0] + b[0]) / 2 * r), y = (b[0] - a[0]) * r; return Math.hypot(x, y) * 6371; };
+function pinEl(html, title, onClick) {
+  const el = document.createElement('div'); el.className = 'mk'; el.innerHTML = html; el.title = title; el.setAttribute('role', 'button'); el.setAttribute('aria-label', title);
+  el.addEventListener('click', e => { e.stopPropagation(); onClick(); });
+  el.style.zIndex = /pin home/.test(html) ? 4 : / bk/.test(html) ? 3 : 1; return el;
+}
+const pinHtml = p => { const c = CAT[p.cat]; return `<div class="pin${p.x.bk ? ' bk' : ''}" style="--c:${c.c}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${c.ic}</svg></div>`; };
+function initMap() {
+  if (MAP || typeof maplibregl === 'undefined') return;
+  try {
+    MAP = new maplibregl.Map({container:'map', style:STYLE(), center:lnglat(HOME_LL), zoom:14, attributionControl:{compact:true}, dragRotate:false, pitchWithRotate:false, fadeDuration:0});
+  } catch (e) { $('#mNote').textContent = 'The map could not start on this device. Pins are listed under Eat and See.'; $('#mNote').classList.add('on'); return; }
+  MAP.touchZoomRotate.disableRotation();
+  let bad = 0; MAP.on('error', () => { if (++bad === 3) { const n = $('#mNote'); n.textContent = navigator.onLine ? 'Map background could not load here. Pins still work.' : 'Offline and this map area is not saved yet. Pins still work.'; n.classList.add('on'); } });
+  new maplibregl.Marker({element:pinEl('<div class="pin home"><b>H</b></div>', 'Apartment', () => openSheet('home')), anchor:'bottom', offset:[0, -7]}).setLngLat(lnglat(HOME_LL)).addTo(MAP);
+  new maplibregl.Marker({element:pinEl('<div class="pin" style="--c:#555;width:28px;height:28px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M8 21l2-4M16 21l-2-4"/></svg></div>', 'Wien Mitte, CAT bus', () => openSheet('mitte')), anchor:'bottom', offset:[0, -6]}).setLngLat(lnglat(MITTE_LL)).addTo(MAP);
+  MAP.on('click', closeSheet);
+  $('#mFit').onclick = () => fit(true);
+  $('#mHome').onclick = () => { closeSheet(); MAP.flyTo({center:lnglat(HOME_LL), zoom:16, duration:500}); };
+  $('#mMe').onclick = locate;
+  drawPins(); fit(false);
+  MAP.once('load', () => { mapReady = true; prefetchTiles(); });
+}
+function filtered() { const f = store.get('mapF', 'all'); return f === 'all' ? PTS : PTS.filter(p => p.tags.includes(f)); }
+function drawMapFilters() {
+  const f = store.get('mapF', 'all');
+  $('#mapF').innerHTML = CATS.map(c => { const n = c.id === 'all' ? PTS.length : PTS.filter(p => p.tags.includes(c.id)).length; return `<button type="button" data-f="${c.id}" class="${c.id === f ? 'on' : ''}" aria-pressed="${c.id === f}" style="--c:${c.c}">${c.id !== 'all' ? '<i></i>' : ''}${c.l} <small>${n}</small></button>`; }).join('');
+  $('#mapF').onclick = e => { const b = e.target.closest('button'); if (!b) return; store.set('mapF', b.dataset.f); closeSheet(); drawMapFilters(); drawPins(); fit(true); };
+}
+function drawPins() {
+  if (!MAP) return;
+  Object.values(MARK).forEach(m => m.remove()); MARK = {};
+  const list = filtered().slice().sort((a, b) => b.ll[0] - a.ll[0]); // southern pins drawn on top
+  list.sort((a, b) => (a.x.bk ? 1 : 0) - (b.x.bk ? 1 : 0));
+  list.forEach(p => { MARK[p.x.n] = new maplibregl.Marker({element:pinEl(pinHtml(p), p.x.n, () => openSheet(p.x.n)), anchor:'bottom', offset:[0, -7]}).setLngLat(lnglat(p.ll)).addTo(MAP); });
+}
+function fit(anim) {
+  // frame the cluster around the apartment; far-out places (Schönbrunn, Technisches Museum) stay one pan away
+  let pts = filtered().map(p => p.ll), near = pts.filter(ll => km(HOME_LL, ll) < 2.55);
+  if (near.length >= 2) pts = near;
+  pts = pts.concat([HOME_LL]);
+  const b = new maplibregl.LngLatBounds(lnglat(pts[0]), lnglat(pts[0])); pts.forEach(ll => b.extend(lnglat(ll)));
+  MAP.fitBounds(b, {padding:{top:80, bottom:30, left:30, right:66}, maxZoom:16, animate:anim, duration:anim ? 500 : 0});
+}
+function openSheet(name) {
+  let h, c;
+  if (name === 'home') { c = {c:'#1c1718'}; h = `<div class="cat" style="--c:${c.c}"><i></i>Home base · apartment 5E</div><h3>Grand Quarters Mariahilf Residence</h3><p class="small">Lindengasse 37, 1070 Wien · check-in Fri 15:00, checkout Mon 11:00</p>${chips(APT, {tel:MOE})}`; }
+  else if (name === 'mitte') { c = {c:'#555'}; h = `<div class="cat" style="--c:#555"><i></i>Airport bus</div><h3>Wien Mitte · CAT stop Marxergasse 1b</h3><p>CAT by bus to the airport: 21 minutes, every 12 minutes 07:00–19:00 (first 05:30, last 23:15).</p>${chips('Marxergasse 1b, 1030 Wien', {mode:'transit'})}`; }
+  else {
+    const p = PTS.find(q => q.x.n === name); if (!p) return; const x = p.x; c = CAT[p.cat];
+    const now = vNow(), di = DAYS.findIndex(d => d.date === now.date);
+    h = `<div class="cat" style="--c:${c.c}"><i></i>${c.l}${x.bk ? ' · <span class="bd b" style="margin:0">Booked</span>' : ''}${x.o ? ' ' + openState(x, di, now) : ''}</div><h3>${esc(x.n)}</h3><p class="small">${esc(x.a)}${x.d ? ' · ' + esc(x.d) + ' from the apartment' : x.w ? ' · ' + esc(x.w) : ''}</p>
+     ${x.bk ? `<div class="bnote"><b>${esc(x.bk)}</b></div>` : ''}<p><b>Hours</b> · ${esc(x.o ? x.o.map((o, j) => ['Fri', 'Sat', 'Sun'][j] + ' ' + o.join('–')).join(' · ') : x.h)}</p><p>${esc(x.p)}</p>${chips(x.q || `${x.n}, ${x.a}`, {m:x.m, mode:x.mode, tel:x.tel})}`;
+  }
+  const s = $('#sheet'); s.style.setProperty('--c', c.c);
+  s.innerHTML = `<button class="x" type="button" aria-label="Close">×</button>${h}`; s.classList.add('on'); s.scrollTop = 0;
+  s.querySelector('.x').onclick = closeSheet;
+  document.querySelectorAll('.pin.sel').forEach(e => e.classList.remove('sel'));
+  document.querySelectorAll('.mk.top').forEach(e => e.classList.remove('top'));
+  const m = MARK[name]; if (m) { m.getElement().firstChild.classList.add('sel'); m.getElement().classList.add('top'); }
+  requestAnimationFrame(() => { $('#fab').style.bottom = (s.offsetHeight + 22) + 'px'; });
+}
+function closeSheet() { $('#sheet').classList.remove('on'); $('#fab').style.bottom = ''; document.querySelectorAll('.pin.sel').forEach(e => e.classList.remove('sel')); }
+function focusPin(name) {
+  if (!filtered().some(p => p.x.n === name)) { store.set('mapF', 'all'); drawMapFilters(); drawPins(); }
+  const p = PTS.find(q => q.x.n === name); if (!p) return;
+  openSheet(name);
+  requestAnimationFrame(() => MAP.jumpTo({center:lnglat(p.ll), zoom:16, padding:{bottom:$('#sheet').offsetHeight, top:60, left:0, right:0}}));
+}
+function locate() {
+  if (!navigator.geolocation) return toast('Location is not available here');
+  navigator.geolocation.getCurrentPosition(pos => {
+    const ll = [pos.coords.longitude, pos.coords.latitude];
+    if (ME) ME.setLngLat(ll); else { const el = document.createElement('div'); el.className = 'me'; ME = new maplibregl.Marker({element:el}).setLngLat(ll).addTo(MAP); }
+    MAP.flyTo({center:ll, zoom:16, duration:500});
+  }, () => toast('Location is off or not allowed'), {enableHighAccuracy:true, timeout:10000});
+}
+/* save the whole trip area (vector tiles z10–14 + label fonts) for offline use, once per style */
+function prefetchTiles() {
+  const key = 'tiles2.' + (dark() ? 'd' : 'l');
+  if (store.get(key, false) || !navigator.onLine || !navigator.serviceWorker || !navigator.serviceWorker.controller) return;
+  const src = MAP.getSource('openmaptiles'); const tpl = src && src.tiles && src.tiles[0]; if (!tpl) return;
+  const tx = (lng, z) => Math.floor((lng + 180) / 360 * 2 ** z), ty = (lat, z) => { const r = lat * Math.PI / 180; return Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 2 ** z); };
+  const [S, W, N, E] = [48.175, 16.295, 48.225, 16.40], urls = [];
+  for (let z = 10; z <= 14; z++) for (let x = tx(W, z); x <= tx(E, z); x++) for (let y = ty(N, z); y <= ty(S, z); y++) urls.push(tpl.replace('{z}', z).replace('{x}', x).replace('{y}', y));
+  const glyphs = MAP.getStyle().glyphs;
+  if (glyphs) ['Noto Sans Regular', 'Noto Sans Bold', 'Noto Sans Italic'].forEach(f => ['0-255', '256-511', '8192-8447'].forEach(r => urls.push(glyphs.replace('{fontstack}', encodeURIComponent(f)).replace('{range}', r))));
+  let i = 0, ok = 0, done = 0;
+  const next = () => { if (i >= urls.length) return; const u = urls[i++]; fetch(u).then(r => { if (r.ok) ok++; }).catch(() => {}).finally(() => { if (++done === urls.length && ok >= urls.length - 3) store.set(key, true); next(); }); };
+  for (let k = 0; k < 4; k++) next();
+}
+function renderMap() {
+  drawMapFilters();
+  if (!MAP) initMap(); else { MAP.resize(); drawPins(); }
+  if (pendingPin && MAP) { const n = pendingPin; pendingPin = null; setTimeout(() => focusPin(n), 80); }
+}
+document.addEventListener('click', e => { const a = e.target.closest('[data-pin]'); if (a) pendingPin = a.dataset.pin; });
+
+/* ---------- shell ---------- */
+const state = {};
+const VIEWS = ['today', 'plan', 'map', 'eat', 'see', 'info'];
+function route() { const v = location.hash.slice(1); return VIEWS.includes(v) ? v : 'today'; }
+function render() {
+  const now = vNow(), v = route();
+  VIEWS.forEach(x => $('#v-' + x).classList.toggle('on', x === v));
+  document.querySelectorAll('nav.tabs a').forEach(a => { a.classList.toggle('on', a.dataset.v === v); a.toggleAttribute('aria-current', a.dataset.v === v); });
+  document.body.classList.toggle('mapmode', v === 'map');
+  renderToday(now); renderPlan(now); renderEat(); renderSee(now); renderInfo();
+  if (v === 'map') renderMap();
+}
+window.addEventListener('hashchange', () => { render(); if (route() !== 'map') scrollTo(0, 0); });
+setInterval(() => { if (route() !== 'map' && (!document.activeElement || document.activeElement.tagName !== 'INPUT')) render(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+
+let tt;
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2200); }
+async function share() {
+  const url = location.href.split('#')[0];
+  try { if (navigator.share) { await navigator.share({title:'Vienna 11–14 Dec', text:'Our Vienna trip app. Open it, then Add to Home Screen.', url}); return; } } catch (e) { if (e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(url); toast('Link copied'); } catch (e) { toast(url); }
+}
+$('#shareBtn').onclick = share;
+
+/* install hint */
+let deferred = null;
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+function showInstall() {
+  const el = $('#inst');
+  if (standalone || store.get('instDismissed', false)) { el.classList.remove('on'); return; }
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  el.innerHTML = `<b>Put this on your home screen</b>${ios ? 'In Safari tap <b>Share</b>, then <b>Add to Home Screen</b>. It then opens like an app and works offline.' : 'Install it to open like an app and read everything offline.'}<div class="row">${deferred ? '<button class="btn p" type="button" id="doInst">Install</button>' : ''}<button class="btn g" type="button" id="noInst">Not now</button></div>`;
+  el.classList.add('on');
+  $('#noInst').onclick = () => { store.set('instDismissed', true); showInstall(); };
+  const di = $('#doInst'); if (di) di.onclick = async () => { deferred.prompt(); await deferred.userChoice; deferred = null; showInstall(); };
+}
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; showInstall(); });
+
+async function offlineStatus() {
+  const el = $('#offl'); if (!el) return;
+  try {
+    const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+    el.textContent = r && r.active ? 'Saved for offline on this device.' : 'Offline copy not ready yet: open the app once with signal.';
+  } catch (e) { el.textContent = 'Offline mode is not available in this preview; it works once installed from the trip link.'; }
+}
+
+/* boot */
+(async () => {
+  const p = store.get('pass', null);
+  if (p) { try { SEC = await unlock(p); } catch (e) { store.set('pass', null); } }
+  render(); showInstall();
+  try { if ('serviceWorker' in navigator) { await navigator.serviceWorker.register('sw.js'); offlineStatus(); } } catch (e) {}
+})();
+render();
+}
+</script>
+</body>
+</html>
