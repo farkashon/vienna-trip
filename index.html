@@ -171,7 +171,7 @@ ol.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:24px
 body.mapmode .top,body.mapmode .inst{display:none!important}
 #v-map.on{position:fixed;inset:0 0 calc(63px + env(safe-area-inset-bottom)) 0;z-index:10;animation:none;background:var(--card)}
 #map{position:absolute;inset:0;background:var(--card)}
-.mk{cursor:pointer}.mk.top{z-index:6!important}
+.mk{cursor:pointer}.mk.mk-on{z-index:6!important}
 .mf{position:absolute;z-index:500;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px;display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;background:linear-gradient(var(--bg) 55%,transparent)}
 .mf::-webkit-scrollbar{display:none}
 .mf button{flex:none;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:40px;padding:0 14px;border-radius:999px;font:600 14px system-ui;display:inline-flex;align-items:center;gap:7px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12);scroll-snap-align:start}
@@ -243,7 +243,7 @@ nav.tabs a.on{color:var(--red2)}
 const HOME = 'Lindengasse 37, 1070 Wien';
 const APT = 'Grand Quarters Mariahilf Residence, Lindengasse 37, 1070 Wien';
 const MOE = '+43 660 170 9936';
-const SECRET = {"it":250000,"salt":"rAfbc2/pRq409CeHMs9H5Q==","iv":"ZyCoG0MBQBsVTlZE","ct":"KP6W8plAbW+uVShPnKue5xkrjUdpekJhVw4TwN4haqlN2bLIy3LP/UnpyxaJUyUfcwKKLqsh1eVLtAdccuiJrft0/Aq/Qxds+ECLAZ9BsPzFDwaZDohfGnVS8z+w64vO2Fha+0JqUaZdxK0zgfzlnGxA+1rqt3rjCNgORyOWR2hM6k9PjpaodWneSMAsHBkbGdkXvmzyTxZdYb7ZvCeARo/G4NaW0gMk15npbNy7ecCBxnK0p97FbJhuwmKOjFNTGta4xn8KKPUTsq1bj/R/011kdNYNZH8fJ6Uem0YH5lvlbNtQFmi7gHsIeuvNzvZpYJkQCIwaIWVXTPcbP1Uhk5PX7tji2ZPrWiRbFTWjmEHyquXif4ZkmhhGvSmJNzWz775vlWTlUt0clFvwij+NGnmRXPHqVYJh9i0yZf27QbZzu5k3jMj5MWH3QFtk6H/csc/mfTS8/ZVTdBKjqenh+Xi6I9x7hvktkEqG5R3ybaMPT757UyTrZKpLvI9Qcebd8kIJlRdrf8J8Alywsc7J9tDcE/CbdHyJcmFovleusOWmFt/P+jwfuNaNzs/4TMROzTgMCJlLQKiKZuBD/95FLBFpDicaGi9HUwkPm9qT3rnUd+0PbU+gpSBRQ96wUqqeK79m1Vv2ZkdcaAiF54q2+HSdSCU19flZ+ZQfJYylFqq+3bHHuCepErCfHdrqAqBIPeiGNR2CiAJfMR4RkLqDstY6yBugWNAriazLQ4XCNvZGH02SdW2H2o/Cr58tIRPq335ricInodgGeMeX1ldTDhBFN8WJkA=="};
+const SECRET = {"it":250000,"salt":"kWFXxr7h6nYDcQp4AF89Ow==","iv":"5/HI3UFh1XRZts6v","ct":"NvW20QGyNwad78ZUF5Z4l2CunNeOzV+IRX/6PQ7oJRS53y+XO3nLeRwd80fhgfII+YPcNEMcJIDW1J3et6mmAc37sE2ZVIn66SFEzBpI2J/jKJ9qitt9/uXKpUoem13xQKTyu7frFqaYnOtOsCD9CxG0bukdQFkWCE+Me8XVgwBp+GRuOS+mtDZgyvblWDxXm8xi60r1d1nkc2LJn68odYRHdOngbN75RL2fjLHZsNFFqcQDsBc2CyrlQNewSvx3rCZpXqT06eGWBw5QzizwOdLaD2n3F0Ft5PSBAHhthPR9ip4adAsHghy+tWuuRo6wOHh/ddrB+EvMZNKLLHgH9jRX2K05yd44GebciiCrtozGM5GwUW7RCSeosJ/xiNXgFOwN+25gh8hlB1BVzIOq/5uc7tAAQPy9Do2iPBsBi2A1OPWaL0X9ID9c3Pq2ONe9rzQwpKc8k6brmlVWSduJJWpXKKZXdjDX+yZ/G1gaUkcP34ceM3aGb6vxkVaMNIuWjYLroLjEZCn1UdY4up1dLKYqYXz0rC+CEI4INqBRy4ei06/6dikiqOJ0Nu1grplet07QhgLmcSUZACWWQZgrl9lWVMDxg2MSPcMwBGcuU8q/G7SzC0A9ibCSdDLCJsdMTXIsjxQ+rOKoptasEFiQh3hFuMCEZJvL4lge27Hb68p3hDyZfoeout/+4b+ZiBUXxk2Sd3QJ79L0F4CiMTf4NCNMUaTCTnluB2uMrkqvrHkE5Jv/u0i74iMO7AY+uJzq02VpHZt6e5FaVXuGu+ogFi/St5D3Hw=="};
 const G = q => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
 const D = (dest, mode, origin) => 'https://www.google.com/maps/dir/?api=1' + (origin ? '&origin=' + encodeURIComponent(origin) : '') + '&destination=' + encodeURIComponent(dest) + (mode ? '&travelmode=' + mode : '');
 
@@ -651,8 +651,8 @@ function openSheet(name) {
   s.innerHTML = `<button class="x" type="button" aria-label="Close">×</button>${h}`; s.classList.add('on'); s.scrollTop = 0;
   s.querySelector('.x').onclick = closeSheet;
   document.querySelectorAll('.pin.sel').forEach(e => e.classList.remove('sel'));
-  document.querySelectorAll('.mk.top').forEach(e => e.classList.remove('top'));
-  const m = MARK[name]; if (m) { m.getElement().firstChild.classList.add('sel'); m.getElement().classList.add('top'); }
+  document.querySelectorAll('.mk.mk-on').forEach(e => e.classList.remove('mk-on'));
+  const m = MARK[name]; if (m) { m.getElement().firstChild.classList.add('sel'); m.getElement().classList.add('mk-on'); }
   requestAnimationFrame(() => { $('#fab').style.bottom = (s.offsetHeight + 22) + 'px'; });
 }
 function closeSheet() { $('#sheet').classList.remove('on'); $('#fab').style.bottom = ''; document.querySelectorAll('.pin.sel').forEach(e => e.classList.remove('sel')); }
