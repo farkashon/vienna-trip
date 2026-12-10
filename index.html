@@ -235,6 +235,17 @@ nav.tabs a.on{color:var(--red2)}
   <a href="#see" data-v="see"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 9 9H5l2 3-2 9h14l-2-9 2-3h-4z"/><path d="M10 21v-4a2 2 0 0 1 4 0v4"/></svg>See</a>
   <a href="#info" data-v="info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 5v12" stroke-dasharray="2 2.5"/></svg>Bookings</a>
 </div></nav>
+<style>
+.pp{position:fixed;inset:0;z-index:40;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch;transform:translateY(100%);transition:transform .25s ease;visibility:hidden}
+.pp.on{transform:none;visibility:visible}
+.pp .bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.pp .bar b{flex:1;font:600 17px/1.2 system-ui;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pp .in{max-width:640px;margin:0 auto;padding:14px 16px calc(30px + env(safe-area-inset-bottom))}
+.pp gmp-place-details{width:100%;display:block;margin-top:14px;border-radius:16px;overflow:hidden;color-scheme:inherit}
+.pp .gwait{margin-top:14px;background:var(--card);border-radius:16px;padding:18px;color:var(--mut);font-size:15px}
+.chip.ph{background:var(--ink)!important;color:var(--bg)!important;border-color:var(--ink)!important}
+</style>
+<div class="pp" id="pp" role="dialog" aria-modal="true" aria-label="Place details"></div>
 <div class="toast" id="toast" role="status"></div>
 <script src="lib/maplibre-gl.js"></script>
 <script>
@@ -243,7 +254,7 @@ nav.tabs a.on{color:var(--red2)}
 const HOME = 'Lindengasse 37, 1070 Wien';
 const APT = 'Grand Quarters Mariahilf Residence, Lindengasse 37, 1070 Wien';
 const MOE = '+43 660 170 9936';
-const SECRET = {"it":250000,"salt":"kWFXxr7h6nYDcQp4AF89Ow==","iv":"5/HI3UFh1XRZts6v","ct":"NvW20QGyNwad78ZUF5Z4l2CunNeOzV+IRX/6PQ7oJRS53y+XO3nLeRwd80fhgfII+YPcNEMcJIDW1J3et6mmAc37sE2ZVIn66SFEzBpI2J/jKJ9qitt9/uXKpUoem13xQKTyu7frFqaYnOtOsCD9CxG0bukdQFkWCE+Me8XVgwBp+GRuOS+mtDZgyvblWDxXm8xi60r1d1nkc2LJn68odYRHdOngbN75RL2fjLHZsNFFqcQDsBc2CyrlQNewSvx3rCZpXqT06eGWBw5QzizwOdLaD2n3F0Ft5PSBAHhthPR9ip4adAsHghy+tWuuRo6wOHh/ddrB+EvMZNKLLHgH9jRX2K05yd44GebciiCrtozGM5GwUW7RCSeosJ/xiNXgFOwN+25gh8hlB1BVzIOq/5uc7tAAQPy9Do2iPBsBi2A1OPWaL0X9ID9c3Pq2ONe9rzQwpKc8k6brmlVWSduJJWpXKKZXdjDX+yZ/G1gaUkcP34ceM3aGb6vxkVaMNIuWjYLroLjEZCn1UdY4up1dLKYqYXz0rC+CEI4INqBRy4ei06/6dikiqOJ0Nu1grplet07QhgLmcSUZACWWQZgrl9lWVMDxg2MSPcMwBGcuU8q/G7SzC0A9ibCSdDLCJsdMTXIsjxQ+rOKoptasEFiQh3hFuMCEZJvL4lge27Hb68p3hDyZfoeout/+4b+ZiBUXxk2Sd3QJ79L0F4CiMTf4NCNMUaTCTnluB2uMrkqvrHkE5Jv/u0i74iMO7AY+uJzq02VpHZt6e5FaVXuGu+ogFi/St5D3Hw=="};
+const SECRET = {"it":250000,"salt":"PT39d/xy3c3p9dIsyf3ICA==","iv":"R6u35PhrhMP4Axc1","ct":"bEQRI13YEQt7gICdb+iL2Z+keGrKD4O5eycp/H9PVniu9FuP7YsBfTugMwKLEA/cqSCZ14WrucPDywX5kCCoW3sPmV7Aw3oreO2de+QE+KE0akweIoSjkwiWamXhx5kaQaCEGtj62kzm+Iut3a11hz3pNFs2h+0PWo7s5JZLNWq8hD38/bVC0lNBBZKgam+7slPZIrcLWu33jLB83VlcnMNCCmuLbWeK2AScWzotYSWs9MJz9zsZUA1WTgvrmenptBa+xb7+k07qVaLGK6+vomAqRTvkLYwUhuwwLfSZyw0WwIhDT81+ougBoKo6dgSxwzH5An+z4QSzM9i/FlyFUvZZuAUWXyB2dvoJ2TozJ7a3+o6CuYEWaGm3LRkqH6QY4rBY7BDvYEknoxuY7ASA00RbcCcG0yyFqctl0lS8BqbDCP+36M1NFo1JC7Qn5OHhJzwLpGgnQg1lIoXM/dIgYJ4mBZ0bp7c+zjl5qJknBt4z6RMXwz7DSN2OweFxjowkf614T8RQSK32X25TFqiVGF/SXoo0nh310Wp4zKvs/RPM6j9avEPOD+MLv0ywy3Mj9ZvhTdt+eTLFqRjy0jy2+bMTjXvNKlvqq8r860zUZLt3HmYigG3g/tAWMjpm9PyL/XDn3Zjjgf6OKX05dTgRc/rZgZwtk30fhENMBHoKtI0InOkbZtbVne3NIEf0nHhvGiuUwcgNQkurZTIeh+EL6hWSb/EfwMppvI1yiQ5Hq7F5fwF/NPyvs/CKWLZ43ZiBqtqmebgh56zfOGx+9hvrJB/78dm3eg=="};
 const G = q => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
 const D = (dest, mode, origin) => 'https://www.google.com/maps/dir/?api=1' + (origin ? '&origin=' + encodeURIComponent(origin) : '') + '&destination=' + encodeURIComponent(dest) + (mode ? '&travelmode=' + mode : '');
 
@@ -358,6 +369,8 @@ const LL = {
  'Weihnachtsmarkt Am Hof':[48.211105,16.367663],'Weihnachtszauber Schwarzenbergplatz':[48.198338,16.376472],'Weihnachtsmarkt Stephansplatz':[48.2079,16.3724],
  'K&K Weihnachtsmarkt Schloss Belvedere':[48.191502,16.381664],'Weihnachtsmarkt Schloss Schönbrunn':[48.184989,16.311568]
 };
+const GKEY = "AIzaSyAyVS4OPtsqBzh2aOPFRA4ob5L03NYiUwk";
+const PID = {"Sajado":"ChIJVxAdRMIHbUcRJSC8JcIiDpI","Schnitzelwirt":"ChIJ2-iEcY0HbUcRey8RJa8Iq9I","Café Jelinek":"ChIJz860h4kHbUcRvp4byquVfPY","Glacis Beisl":"ChIJ2Y34y5EHbUcRgF-6e5kuLmc","Café Sperl":"ChIJ2XE5E4UHbUcRnNXnuwsVah8","NENI am Naschmarkt":"ChIJTaKjjIQHbUcRr1Cvk38JjHI","Disco Volante":"ChIJb-1LLieobUcRYK_CUnBmA6E","Bauernbräu":"ChIJ767P4CGobUcRGWRIdQ3VmeE","Bitzinger Würstelstand":"ChIJQRR7i5sHbUcRA1cK2H2VnwE","Café Sacher":"ChIJI85wbpwHbUcR2nlviUzwg9s","Demel":"ChIJiY3_UpgHbUcRWCIbHu4EWXY","Plachuttas Gasthaus zur Oper":"ChIJPemlRZwHbUcRJcFVTApJqvo","Ristorante Danieli":"ChIJCeAJl54HbUcRn19yv-Sk7hg","Meissl & Schadn":"ChIJvygGgJ0HbUcRUOU9epLpWyc","Ribs of Vienna":"ChIJHR94a54HbUcR9_nuuHrp3Dw","Figlmüller Bäckerstraße":"ChIJbU-Egp8HbUcRDZ_dZN6qW34","Soya":"ChIJd3WbnN0HbUcR7BKu4GoSz18","Salm Bräu":"ChIJhe6wTnoHbUcRSpAP5TYBg80","Gerngross and Mariahilfer Straße shops":"ChIJVVVViI4HbUcRdOtE65CxqB8","Natural History Museum (NHM)":"ChIJnQAHwZAHbUcRycXUTr8uocQ","Naschmarkt":"ChIJUwyiX4QHbUcRvmyFdrjAugU","Hofburg and Heldenplatz":"ChIJf5_KqpAHbUcROuTS5DKluMk","Graben and Kohlmarkt":"ChIJs1Pb7ZgHbUcRfv7j60cs6mM","Stephansdom (St. Stephen's Cathedral)":"ChIJz-w_Ip8HbUcRWTHc-vNXlxc","Technisches Museum Wien (optional)":"ChIJlfzKNwSobUcR144ObzzlhfM","Spittelberg Christmas Market":"ChIJnYQu7JEHbUcR_ITmoceVQEM","Weihnachtsdorf Maria-Theresien-Platz":"ChIJA8UKEwAHbUcR-fdPaM6xoiw","Wiener Christkindlmarkt (Rathausplatz) + Eistraum ice rink":"ChIJRYC7MAAHbUcR6uvDaFbz9rA","Kunstadventmarkt Karlskirche (Karlsplatz)":"ChIJZTDR24IHbUcRUKHpzn2x_QQ","Weihnachtsdorf Universität Wien Campus":"ChIJN2xlHAAHbUcRgErGJykwf0A","Altwiener Christkindlmarkt (Freyung)":"ChIJTVOXZgAHbUcRPZ0M8UmHTMY","Weihnachtsmarkt Am Hof":"ChIJ37dXbkkJbUcRQhj0uHJBnWE","Weihnachtszauber Schwarzenbergplatz":"ChIJz7vAUAAHbUcRo41yI0jg1ys","Weihnachtsmarkt Stephansplatz":"ChIJAamFRwAHbUcRnHfoKAK8MnI","K&K Weihnachtsmarkt Schloss Belvedere":"ChIJpZ4LAn0HbUcRB3aToFL8ZUo","Weihnachtsmarkt Schloss Schönbrunn":"ChIJO8ETA4SpbUcRMw8FpPMz0pg","ULRICH":"ChIJ219HP5IHbUcRbUPt1aeiwnw","ERICH":"ChIJebcVTJIHbUcRdiog2-iHs5c","Cafe Ritter":"ChIJCb4G_4sHbUcRAwjrbC7j5VI","Cafe Zehnsiebzig":"ChIJKY4-w1AHbUcRSVnQr4r61RQ","Bome Cafe":"ChIJAQs3DjEHbUcROvHxicjyMUg","Cafe Westend":"ChIJc9Eny08HbUcR_PEbCzTGCsY","Joseph Brot":"ChIJI9mA6D0HbUcR9D20YYiJBM4","PAM":"ChIJe8FxaaUHbUcRIeABM4uharc"};
 const HOME_LL = [48.199961, 16.350281], MITTE_LL = [48.207481, 16.386861];
 const SHOP = ['Gerngross and Mariahilfer Straße shops', 'Naschmarkt', 'Graben and Kohlmarkt'];
 const CATS = [
@@ -388,6 +401,7 @@ const I = {
  pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
  go:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 21 3l-8 18-2-8z"/></svg>',
  call:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>',
+ cam:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
  mapI:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>',
  route:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H16"/></svg>'
 };
@@ -523,7 +537,7 @@ function placeCard(x, i, o = {}) {
    <div class="hrs"><b>Hours</b> · ${esc(x.h)}</div>${x.se ? `<div class="hrs"><b>Season</b> · ${esc(x.se)}</div>` : ''}
    <p class="note">${esc(x.p)}</p>
    <div class="meta">${x.d ? `<span>${esc(x.d)} from the apartment (straight line)</span>` : ''}${x.w ? `<span>${esc(x.w)} from the apartment</span>` : ''}</div>
-   ${chips(q, {m:x.m, mode:x.mode, tel:x.tel}).replace('</div>', LL[x.n] ? `<a class="chip" href="#map" data-pin="${esc(x.n)}">${I.mapI}On our map</a></div>` : '</div>')}
+   ${gpChip(x.n)}${chips(q, {m:x.m, mode:x.mode, tel:x.tel}).replace('</div>', LL[x.n] ? `<a class="chip" href="#map" data-pin="${esc(x.n)}">${I.mapI}On our map</a></div>` : '</div>')}
    ${o.src !== false && (x.src || o.dsrc) ? `<div class="src">Source: ${esc(x.src || o.dsrc)}</div>` : ''}</li>`;
 }
 
@@ -645,7 +659,7 @@ function openSheet(name) {
     const p = PTS.find(q => q.x.n === name); if (!p) return; const x = p.x; c = CAT[p.cat];
     const now = vNow(), di = DAYS.findIndex(d => d.date === now.date);
     h = `<div class="cat" style="--c:${c.c}"><i></i>${c.l}${x.bk ? ' · <span class="bd b" style="margin:0">Booked</span>' : ''}${x.o ? ' ' + openState(x, di, now) : ''}</div><h3>${esc(x.n)}</h3><p class="small">${esc(x.a)}${x.d ? ' · ' + esc(x.d) + ' from the apartment' : x.w ? ' · ' + esc(x.w) : ''}</p>
-     ${x.bk ? `<div class="bnote"><b>${esc(x.bk)}</b></div>` : ''}<p><b>Hours</b> · ${esc(x.o ? x.o.map((o, j) => ['Fri', 'Sat', 'Sun'][j] + ' ' + o.join('–')).join(' · ') : x.h)}</p><p>${esc(x.p)}</p>${chips(x.q || `${x.n}, ${x.a}`, {m:x.m, mode:x.mode, tel:x.tel})}`;
+     ${x.bk ? `<div class="bnote"><b>${esc(x.bk)}</b></div>` : ''}<p><b>Hours</b> · ${esc(x.o ? x.o.map((o, j) => ['Fri', 'Sat', 'Sun'][j] + ' ' + o.join('–')).join(' · ') : x.h)}</p><p>${esc(x.p)}</p>${gpChip(x.n)}${chips(x.q || `${x.n}, ${x.a}`, {m:x.m, mode:x.mode, tel:x.tel})}`;
   }
   const s = $('#sheet'); s.style.setProperty('--c', c.c);
   s.innerHTML = `<button class="x" type="button" aria-label="Close">×</button>${h}`; s.classList.add('on'); s.scrollTop = 0;
@@ -691,6 +705,39 @@ function renderMap() {
 }
 document.addEventListener('click', e => { const a = e.target.closest('[data-pin]'); if (a) pendingPin = a.dataset.pin; });
 
+/* ---------- Google place card (photos, rating, reviews) ---------- */
+const ALLP = () => [...FOOD, ...BFAST, ...SIGHTS, ...MARKETS];
+const gpChip = n => PID[n] && GKEY ? `<div class="mini"><button type="button" class="chip ph" data-gp="${esc(n)}">${I.cam}Photos &amp; reviews</button></div>` : '';
+let gLoad = null;
+function loadGoogle() {
+  if (gLoad) return gLoad;
+  ((g)=>{var h,a,k,p="The Google Maps JavaScript API",c="google",l="importLibrary",q="__ib__",m=document,b=window;b=b[c]||(b[c]={});var d=b.maps||(b.maps={}),r=new Set,e=new URLSearchParams,u=()=>h||(h=new Promise(async(f,n)=>{await (a=m.createElement("script"));e.set("libraries",[...r]+"");for(k in g)e.set(k.replace(/[A-Z]/g,t=>"_"+t[0].toLowerCase()),g[k]);e.set("callback",c+".maps."+q);a.src=`https://maps.${c}apis.com/maps/api/js?`+e;d[q]=f;a.onerror=()=>h=n(Error(p+" could not load."));m.head.append(a)}));d[l]?console.warn(p+" only loads once."):d[l]=(f,...n)=>r.add(f)&&u().then(()=>d[l](f,...n))})({key:GKEY, v:'weekly', language:'en'});
+  gLoad = google.maps.importLibrary('places').catch(e => { gLoad = null; throw e; });
+  return gLoad;
+}
+function openPlace(n) {
+  const x = ALLP().find(p => p.n === n); if (!x) return;
+  const pp = $('#pp'), q = x.q || `${x.n}, ${x.a}`;
+  pp.innerHTML = `<div class="bar"><button class="ib" type="button" id="ppX" aria-label="Back">‹ Back</button><b>${esc(x.n)}</b></div>
+   <div class="in"><p class="small" style="margin:0">${esc(x.a)}${x.bk ? ' · <span class="bd b" style="margin:0">Booked</span>' : ''}</p>${x.bk ? `<div class="bnote"><b>${esc(x.bk)}</b></div>` : ''}
+   ${chips(q, {m:x.m, mode:x.mode, tel:x.tel})}<div id="gpBox"><div class="gwait">${navigator.onLine ? 'Loading photos and reviews from Google…' : 'Photos and reviews need signal. Everything else in the app works offline.'}</div></div></div>`;
+  pp.classList.add('on'); pp.scrollTop = 0; document.body.style.overflow = 'hidden';
+  $('#ppX').onclick = closePlace;
+  if (!navigator.onLine) return;
+  loadGoogle().then(() => {
+    const box = $('#gpBox'); if (!box || !pp.classList.contains('on')) return;
+    const el = document.createElement('gmp-place-details');
+    const rq = document.createElement('gmp-place-details-place-request'); rq.setAttribute('place', PID[n]);
+    el.append(rq, document.createElement('gmp-place-all-content'));
+    el.addEventListener('gmp-error', () => gpFail(q));
+    box.innerHTML = ''; box.append(el);
+  }).catch(() => gpFail(q));
+}
+function gpFail(q) { const b = $('#gpBox'); if (b) b.innerHTML = `<div class="gwait">Google photos could not load right now. <a href="${esc(G(q))}" target="_blank" rel="noopener">Open in Google Maps</a></div>`; }
+function closePlace() { $('#pp').classList.remove('on'); document.body.style.overflow = ''; setTimeout(() => { if (!$('#pp').classList.contains('on')) $('#pp').innerHTML = ''; }, 300); }
+document.addEventListener('click', e => { const b = e.target.closest('[data-gp]'); if (b) { e.preventDefault(); openPlace(b.dataset.gp); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#pp').classList.contains('on')) closePlace(); });
+
 /* ---------- shell ---------- */
 const state = {};
 const VIEWS = ['today', 'plan', 'map', 'eat', 'see', 'info'];
@@ -703,7 +750,7 @@ function render() {
   renderToday(now); renderPlan(now); renderEat(); renderSee(now); renderInfo();
   if (v === 'map') renderMap();
 }
-window.addEventListener('hashchange', () => { render(); if (route() !== 'map') scrollTo(0, 0); });
+window.addEventListener('hashchange', () => { if ($('#pp').classList.contains('on')) closePlace(); render(); if (route() !== 'map') scrollTo(0, 0); });
 setInterval(() => { if (route() !== 'map' && (!document.activeElement || document.activeElement.tagName !== 'INPUT')) render(); }, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
 
