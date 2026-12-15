@@ -1,5 +1,5 @@
 // Offline cache for the Vienna trip app. Bump VERSION on every deploy.
-const VERSION = 'vienna-v6';
+const VERSION = 'vienna-v7';
 const TILES = 'vienna-tiles'; // map tiles survive app updates
 const ASSETS = [
   './',
